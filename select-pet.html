@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light" data-zoom="75">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no"
+  />
+  <title>Chọn Thú Cưng</title>
+  <link rel="stylesheet" href="css/select-pet.css" />
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./assets/vendor/three/build/three.module.min.js",
+        "three/addons/": "./assets/vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <main class="select-viewport">
+    <!-- Ảnh nền sân nông trại sắc nét -->
+    <div class="select-bg"></div>
+
+    <!-- Khung 3D hiển thị thú cưng -->
+    <div id="preview-canvas" class="preview-canvas"></div>
+
+    <!-- Banner góc trên trái -->
+    <div class="top-badge">Chọn thú cưng</div>
+
+    <!-- Thông báo tải / thú sắp ra mắt ở giữa sân -->
+    <div id="preview-status" class="preview-status" role="status">Đang tải mô hình 3D...</div>
+
+    <!-- Cụm điều khiển tối giản thu gọn sát đáy màn hình -->
+    <section class="bottom-dock">
+      <!-- Center-Mode Infinite Carousel -->
+      <div class="pet-carousel" aria-label="Chọn loài thú cưng">
+        <button
+          type="button"
+          id="carousel-prev"
+          class="carousel-arrow"
+          aria-label="Thú trước đó"
+          title="Thú trước đó"
+        >
+          &#8249;
+        </button>
+
+        <div id="carousel-track" class="carousel-track">
+          <!-- Render động 3 thẻ (trái - giữa - phải) -->
+        </div>
+
+        <button
+          type="button"
+          id="carousel-next"
+          class="carousel-arrow"
+          aria-label="Thú tiếp theo"
+          title="Thú tiếp theo"
+        >
+          &#8250;
+        </button>
+      </div>
+
+      <!-- Ô đặt tên tài khoản + nút Bắt đầu -->
+      <form id="start-form" class="start-form" novalidate>
+        <input
+          type="text"
+          id="input-username"
+          name="username"
+          class="username-input"
+          aria-label="Tên tài khoản"
+          maxlength="20"
+          placeholder="Đặt tên tài khoản của bạn"
+          autocomplete="off"
+          required
+        />
+        <div id="form-error" class="form-error" role="alert"></div>
+        <button type="submit" id="btn-start-game" class="start-btn">Bắt đầu</button>
+      </form>
+    </section>
+  </main>
+
+  <script type="module" src="js/selectPet.js"></script>
+</body>
+</html>

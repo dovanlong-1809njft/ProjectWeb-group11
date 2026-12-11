@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no"
+  />
+  <title>Nông Trại Thú Ảo 3D</title>
+  <link rel="stylesheet" href="css/style.css" />
+
+  <!-- Three.js 0.170.0 đi kèm game để chạy qua máy chủ web cục bộ. -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./assets/vendor/three/build/three.module.min.js",
+        "three/addons/": "./assets/vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div class="game-shell" id="game-shell">
+    <!-- THANH TRÊN: ĐỒNG HỒ GAME + CHỌN BỐI CẢNH + TÊN TÀI KHOẢN + CÀI ĐẶT -->
+    <header class="top-bar">
+      <div class="time-widget">
+        <div class="clock-display" title="24 phút thực tế = 24 giờ (1 ngày) trong game">
+          <span id="clock-icon" class="clock-icon">☀</span>
+          <span id="clock-day" class="clock-day">Ngày 1</span>
+          <span class="clock-sep">•</span>
+          <span id="clock-time" class="clock-time">08:00</span>
+          <span id="clock-period-label" class="clock-period-tag">Ban ngày</span>
+        </div>
+
+        <div class="period-controls" role="group" aria-label="Chế độ bối cảnh ngày đêm">
+          <button class="period-btn is-active" data-time-mode="auto">Mặc định</button>
+          <button class="period-btn" data-time-mode="day">Ban ngày</button>
+          <button class="period-btn" data-time-mode="sunset">Hoàng hôn</button>
+          <button class="period-btn" data-time-mode="night">Ban đêm</button>
+        </div>
+      </div>
+
+      <div class="top-right-group">
+        <div class="account-pill" title="Tài khoản đang đăng nhập">
+          <span class="account-pill-icon">👤</span>
+          <span id="topbar-username" class="account-pill-name">Người chơi</span>
+        </div>
+
+        <button id="btn-settings" class="settings-btn" title="Cài đặt">
+          <span class="settings-icon">⚙</span>
+          <span class="settings-label">CÀI ĐẶT</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- KHU VỰC CHÍNH 2 CỘT -->
+    <main class="game-layout">
+      <!-- KHUNG SÂN CHƠI BÊN TRÁI -->
+      <section id="stage-viewport" class="stage-viewport">
+        <!-- 3 lớp nền chuyển cảnh mượt -->
+        <div class="bg-layer bg-day is-active" data-period="day"></div>
+        <div class="bg-layer bg-sunset" data-period="sunset"></div>
+        <div class="bg-layer bg-night" data-period="night"></div>
+        <div id="custom-landscape" class="bg-layer bg-custom"></div>
+        <div id="stage-objects" class="stage-objects" aria-hidden="true"></div>
+
+        <!-- Khung hiển thị mô hình 3D Three.js -->
+        <div id="canvas-container" class="canvas-container"></div>
+
+        <!-- Nhãn giai đoạn phát triển thú cưng -->
+        <div id="pet-stage-badge" class="pet-stage-badge">Thú cưng • Cấp 1</div>
+
+        <!-- Lớp hiệu ứng chữ bay (+20 XP) & trạng thái tải -->
+        <div id="fx-layer" class="fx-layer"></div>
+        <div id="model-status" class="model-status" role="status">Đang tải mô hình thú cưng...</div>
+      </section>
+
+      <!-- CỘT CHỈ SỐ & NÚT THAO TÁC BÊN PHẢI -->
+      <aside class="sidebar">
+        <div class="stats-panel">
+          <div class="panel-header">BẢNG CHỈ SỐ</div>
+
+          <div class="stat-list">
+            <!-- Level thú cưng & XP -->
+            <div class="stat-row">
+              <div class="stat-icon icon-xp">★</div>
+              <div class="stat-info">
+                <div class="stat-meta">
+                  <span id="stat-level-label" class="stat-title">Level 1</span>
+                  <span id="stat-coins" class="coin-badge">100 Xu</span>
+                </div>
+                <div class="progress-track">
+                  <div id="bar-xp" class="progress-fill fill-xp" style="width: 24%;"></div>
+                  <span id="text-xp" class="progress-text">120 / 500</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Sức khỏe -->
+            <div class="stat-row">
+              <div class="stat-icon icon-health">❤</div>
+              <div class="stat-info">
+                <div class="stat-meta">
+                  <span class="stat-title">Sức khỏe</span>
+                  <span id="pct-health" class="stat-pct pct-health">100%</span>
+                </div>
+                <div class="progress-track">
+                  <div id="bar-health" class="progress-fill fill-health" style="width: 100%;"></div>
+                  <span id="text-health" class="progress-text">100 / 100</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Độ no -->
+            <div class="stat-row">
+              <div class="stat-icon icon-hunger">🥣</div>
+              <div class="stat-info">
+                <div class="stat-meta">
+                  <span class="stat-title">Độ no</span>
+                  <span id="pct-hunger" class="stat-pct pct-hunger">95%</span>
+                </div>
+                <div class="progress-track">
+                  <div id="bar-hunger" class="progress-fill fill-hunger" style="width: 95%;"></div>
+                  <span id="text-hunger" class="progress-text">95 / 100</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tinh thần -->
+            <div class="stat-row">
+              <div class="stat-icon icon-mood">😊</div>
+              <div class="stat-info">
+                <div class="stat-meta">
+                  <span class="stat-title">Tinh thần</span>
+                  <span id="pct-mood" class="stat-pct pct-mood">100%</span>
+                </div>
+                <div class="progress-track">
+                  <div id="bar-mood" class="progress-fill fill-mood" style="width: 100%;"></div>
+                  <span id="text-mood" class="progress-text">100 / 100</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3 Nút hành động -->
+        <div class="action-grid">
+          <button id="btn-feed" class="action-btn">
+            <span class="action-emoji">🌾</span>
+            <span class="action-label">FEED</span>
+          </button>
+          <button id="btn-play" class="action-btn">
+            <span class="action-emoji">⚽</span>
+            <span class="action-label">PLAY</span>
+          </button>
+          <button id="btn-shop" class="action-btn">
+            <span class="action-emoji">🛍</span>
+            <span class="action-label">SHOP</span>
+          </button>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- MODAL CHỌN MINI-GAME (MINI-GAME HUB) -->
+  <div id="modal-play-hub" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="play-hub-title" tabindex="-1">
+    <div class="modal-box modal-wide">
+      <div class="modal-header">
+        <h3 id="play-hub-title">Chọn Mini-game</h3>
+        <button class="modal-close" data-close="modal-play-hub" aria-label="Đóng cửa sổ chọn mini-game">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="minigame-grid">
+          <!-- Mini-game 1: 2.5D Endless Runner -->
+          <div class="minigame-card is-ready">
+            <div class="minigame-thumb">🏃</div>
+            <div class="minigame-info">
+              <div class="minigame-title-row">
+                <strong>Nông Trại Vượt Rào</strong>
+                <span class="minigame-genre">Endless Runner</span>
+              </div>
+              <div class="minigame-meta">
+                <span>Kỷ lục: <strong id="hub-runner-highscore">0</strong></span>
+                <span>Tốn: <strong>10 Độ no</strong></span>
+              </div>
+            </div>
+            <button id="btn-launch-runner" class="launch-game-btn">Chơi ngay</button>
+          </div>
+
+          <!-- Mini-game 2: Hứng Cỏ Vàng -->
+          <div class="minigame-card is-ready">
+            <div class="minigame-thumb">🌾</div>
+            <div class="minigame-info">
+              <div class="minigame-title-row">
+                <strong>Hứng Cỏ Vàng</strong>
+                <span class="minigame-genre">Hứng vật • 45s</span>
+              </div>
+              <div class="minigame-meta">
+                <span>Kỷ lục: <strong id="hub-catcher-highscore">0</strong></span>
+                <span>Tốn: <strong>10 Độ no</strong></span>
+              </div>
+            </div>
+            <button id="btn-launch-catcher" class="launch-game-btn">Chơi ngay</button>
+          </div>
+
+          <!-- Mini-game 3: Lật Thẻ Nông Trại -->
+          <div class="minigame-card is-ready">
+            <div class="minigame-thumb">🃏</div>
+            <div class="minigame-info">
+              <div class="minigame-title-row">
+                <strong>Lật Thẻ Nông Trại</strong>
+                <span class="minigame-genre">Trí nhớ • 60s</span>
+              </div>
+              <div class="minigame-meta">
+                <span>Nhanh nhất: <strong id="hub-memory-besttime">Chưa có</strong></span>
+              </div>
+            </div>
+            <button id="btn-launch-memory" class="launch-game-btn">Chơi ngay</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CHƠI MINI-GAME: 2.5D FARM RUNNER -->
+  <div id="modal-farm-runner" class="modal-backdrop runner-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="runner-title" tabindex="-1">
+    <div class="modal-box runner-modal-box">
+      <div class="modal-header runner-header">
+        <div class="runner-title-wrap">
+          <h3 id="runner-title">Nông Trại Vượt Rào</h3>
+          <span id="runner-pet-tag" class="runner-pet-tag">Thú cưng • Cấp 1</span>
+        </div>
+        <button id="btn-exit-runner" class="runner-exit-btn" data-dialog-exit>Thoát</button>
+      </div>
+
+      <div class="runner-hud">
+        <div class="runner-stat">Điểm: <strong id="runner-score">0</strong></div>
+        <div class="runner-stat">Kỷ lục: <strong id="runner-highscore">0</strong></div>
+        <div class="runner-stat">Xu nhặt: <strong id="runner-coins">0</strong></div>
+        <div class="runner-controls-hint">Nhấn <strong>Space</strong> / <strong>↑</strong> hoặc bấm, chạm vào sân để nhảy</div>
+      </div>
+
+      <!-- Khung sân chạy 2.5D -->
+      <div id="runner-stage" class="runner-stage" tabindex="-1">
+        <div id="runner-canvas-container" class="runner-canvas-container"></div>
+
+        <!-- Lớp chờ bắt đầu -->
+        <div id="runner-start-overlay" class="runner-overlay">
+          <div class="runner-overlay-card">
+            <h4>Sẵn sàng vượt rào!</h4>
+            <p>Nhảy qua cuộn rơm, hàng rào gỗ, tảng đá và ăn đồng xu vàng để ghi điểm cao.</p>
+            <p id="runner-load-status" class="runner-load-status" role="status" hidden></p>
+            <button id="btn-runner-start" class="launch-game-btn" disabled>Bắt đầu chạy</button>
+          </div>
+        </div>
+
+        <!-- Lớp Tổng kết & Quy đổi thưởng -->
+        <div id="runner-result-overlay" class="runner-overlay hidden">
+          <div class="runner-overlay-card result-card">
+            <div class="result-header-row">
+              <h4>TỔNG KẾT LƯỢT CHƠI</h4>
+              <span id="runner-new-record" class="new-record-badge hidden">KỶ LỤC MỚI!</span>
+            </div>
+
+            <div class="result-scores">
+              <div class="result-score-box">
+                <span>Điểm lượt này</span>
+                <strong id="result-score">0</strong>
+              </div>
+              <div class="result-score-box">
+                <span>Kỷ lục cao nhất</span>
+                <strong id="result-highscore">0</strong>
+              </div>
+            </div>
+
+            <div class="reward-list">
+              <div class="reward-item reward-xp">
+                <span>Kinh nghiệm</span>
+                <strong id="reward-xp">+0 XP</strong>
+              </div>
+              <div class="reward-item reward-coins">
+                <span>Xu thưởng</span>
+                <strong id="reward-coins">+0 Xu</strong>
+              </div>
+              <div class="reward-item reward-mood">
+                <span>Tinh thần</span>
+                <strong id="reward-mood">+0</strong>
+              </div>
+              <div class="reward-item reward-hunger">
+                <span>Tiêu hao Độ no</span>
+                <strong id="reward-hunger">-10</strong>
+              </div>
+            </div>
+
+            <div class="result-actions">
+              <button id="btn-runner-replay" class="secondary-btn">Nhận thưởng & Chơi lại</button>
+              <button id="btn-runner-claim" class="launch-game-btn">Nhận thưởng & Về nông trại</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CHƠI MINI-GAME: LẬT THẺ NÔNG TRẠI -->
+  <div id="modal-farm-memory" class="modal-backdrop runner-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="memory-title" tabindex="-1">
+    <div class="modal-box runner-modal-box memory-modal-box">
+      <div class="modal-header runner-header">
+        <div class="runner-title-wrap">
+          <h3 id="memory-title">Lật Thẻ Nông Trại</h3>
+          <span class="runner-pet-tag">6 cặp • 60 giây</span>
+        </div>
+        <button id="btn-exit-memory" class="runner-exit-btn" data-dialog-exit>Thoát</button>
+      </div>
+
+      <div class="runner-hud memory-hud">
+        <div class="runner-stat memory-timer-stat">Thời gian: <strong id="memory-timer">60s</strong></div>
+        <div class="runner-stat">Cặp đã tìm: <strong id="memory-pairs">0 / 6</strong></div>
+        <div class="runner-stat">Lượt lật: <strong id="memory-moves">0</strong></div>
+        <div class="runner-stat">Nhanh nhất: <strong id="memory-besttime">Chưa có</strong></div>
+      </div>
+
+      <!-- Khung bàn chơi 4 cột x 3 hàng -->
+      <div id="memory-stage" class="memory-stage" tabindex="-1">
+        <div id="memory-grid" class="memory-grid" aria-label="Bàn lật thẻ 12 lá"></div>
+
+        <!-- Lớp chờ bắt đầu -->
+        <div id="memory-start-overlay" class="runner-overlay">
+          <div class="runner-overlay-card">
+            <h4>Thử thách Lật Thẻ Nông Trại!</h4>
+            <p>Bấm 2 thẻ bất kỳ để lật và tìm đủ <strong>6 cặp hình nông trại</strong> trong vòng <strong>60 giây</strong> để nhận xu thưởng.</p>
+            <button id="btn-memory-start" class="launch-game-btn">Bắt đầu chơi</button>
+          </div>
+        </div>
+
+        <!-- Lớp Tổng kết & Quy đổi thưởng -->
+        <div id="memory-result-overlay" class="runner-overlay hidden">
+          <div class="runner-overlay-card result-card">
+            <div class="result-header-row">
+              <h4 id="memory-result-title">HOÀN THÀNH!</h4>
+              <span id="memory-new-record" class="new-record-badge hidden">KỶ LỤC MỚI!</span>
+            </div>
+
+            <p id="memory-result-subtitle" class="memory-result-subtitle"></p>
+
+            <div class="result-scores">
+              <div class="result-score-box">
+                <span>Cặp đã tìm</span>
+                <strong id="memory-result-pairs">0 / 6</strong>
+              </div>
+              <div class="result-score-box">
+                <span>Thời gian</span>
+                <strong id="memory-result-time">60s</strong>
+              </div>
+            </div>
+
+            <div class="reward-item reward-coins">
+              <span>Xu thưởng</span>
+              <strong id="memory-reward-coins">+0 Xu</strong>
+            </div>
+
+            <div class="result-actions">
+              <button id="btn-memory-replay" class="secondary-btn">Chơi lại</button>
+              <button id="btn-memory-return" class="launch-game-btn">Về nông trại</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CHƠI MINI-GAME: HỨNG CỎ VÀNG -->
+  <div id="modal-farm-catcher" class="modal-backdrop runner-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="catcher-title" tabindex="-1">
+    <div class="modal-box runner-modal-box">
+      <div class="modal-header runner-header">
+        <div class="runner-title-wrap">
+          <h3 id="catcher-title">Hứng Cỏ Vàng</h3>
+          <span id="catcher-pet-tag" class="runner-pet-tag">Thú cưng • 45 giây</span>
+        </div>
+        <button id="btn-exit-catcher" class="runner-exit-btn" data-dialog-exit>Thoát</button>
+      </div>
+
+      <div class="runner-hud">
+        <div class="runner-stat catcher-timer-stat">Thời gian: <strong id="catcher-timer">45s</strong></div>
+        <div class="runner-stat">Điểm: <strong id="catcher-score">0</strong></div>
+        <div class="runner-stat">Kỷ lục: <strong id="catcher-highscore">0</strong></div>
+        <div class="runner-controls-hint">Dùng <strong>← / →</strong>, <strong>A / D</strong> hoặc chạm kéo trên sân để di chuyển</div>
+      </div>
+
+      <!-- Khung sân chơi Hứng Cỏ Vàng -->
+      <div id="catcher-stage" class="catcher-stage" tabindex="-1">
+        <canvas id="catcher-canvas" class="catcher-canvas"></canvas>
+
+        <!-- Lớp chờ bắt đầu -->
+        <div id="catcher-start-overlay" class="runner-overlay">
+          <div class="runner-overlay-card">
+            <h4>Sẵn sàng Hứng Cỏ Vàng!</h4>
+            <p>Di chuyển thú cưng sang trái–phải để hứng <strong>cỏ vàng (+10 điểm)</strong> và né <strong>vật cản (-10 điểm)</strong> trong 45 giây.</p>
+            <button id="btn-catcher-start" class="launch-game-btn">Bắt đầu chơi</button>
+          </div>
+        </div>
+
+        <!-- Lớp Tổng kết & Quy đổi thưởng -->
+        <div id="catcher-result-overlay" class="runner-overlay hidden">
+          <div class="runner-overlay-card result-card">
+            <div class="result-header-row">
+              <h4>HẾT GIỜ — TỔNG KẾT!</h4>
+              <span id="catcher-new-record" class="new-record-badge hidden">KỶ LỤC MỚI!</span>
+            </div>
+
+            <p id="catcher-result-subtitle" class="memory-result-subtitle"></p>
+
+            <div class="result-scores">
+              <div class="result-score-box">
+                <span>Điểm lượt này</span>
+                <strong id="catcher-result-score">0</strong>
+              </div>
+              <div class="result-score-box">
+                <span>Kỷ lục cao nhất</span>
+                <strong id="catcher-result-highscore">0</strong>
+              </div>
+            </div>
+
+            <div class="reward-list">
+              <div class="reward-item reward-coins">
+                <span>Xu thưởng</span>
+                <strong id="catcher-reward-coins">+0 Xu</strong>
+              </div>
+              <div class="reward-item reward-xp">
+                <span>Kinh nghiệm</span>
+                <strong id="catcher-reward-xp">+0 XP</strong>
+              </div>
+              <div class="reward-item reward-mood">
+                <span>Tinh thần</span>
+                <strong id="catcher-reward-mood">+0</strong>
+              </div>
+              <div class="reward-item reward-hunger">
+                <span>Tiêu hao Độ no</span>
+                <strong id="catcher-reward-hunger">-10</strong>
+              </div>
+            </div>
+
+            <div class="result-actions">
+              <button id="btn-catcher-replay" class="secondary-btn">Nhận thưởng & Chơi lại</button>
+              <button id="btn-catcher-claim" class="launch-game-btn">Nhận thưởng & Về nông trại</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CÀI ĐẶT -->
+  <div id="modal-settings" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title" tabindex="-1">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="settings-title">Cài đặt</h3>
+        <button class="modal-close" data-close="modal-settings" aria-label="Đóng cài đặt">✕</button>
+      </div>
+      <div class="modal-body">
+        <!-- Nút kéo giao diện Sáng / Tối -->
+        <div class="setting-row">
+          <div class="setting-row-text">
+            <strong>Giao diện nền tối</strong>
+            <span>Chỉ đổi giao diện web, không đổi ảnh nền game</span>
+          </div>
+          <label class="theme-switch" aria-label="Bật tắt giao diện nền tối">
+            <input type="checkbox" id="toggle-dark-theme" />
+            <span class="switch-slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-row-text">
+            <strong id="sky-setting-label">Đổi màu trời theo giờ</strong>
+            <span id="sky-setting-hint">Tự đổi màu phong cảnh theo đồng hồ ở chế độ Mặc định.</span>
+          </div>
+          <label class="theme-switch">
+            <input type="checkbox" id="toggle-sky-by-time" aria-labelledby="sky-setting-label" aria-describedby="sky-setting-hint" />
+            <span class="switch-slider"></span>
+          </label>
+        </div>
+
+        <hr class="modal-divider" />
+
+        <!-- Tài khoản & Đăng xuất -->
+        <div class="account-box">
+          <div class="account-info">
+            <span class="account-label">Tài khoản đang đăng nhập</span>
+            <strong id="account-username">Người chơi</strong>
+          </div>
+          <button id="btn-logout" class="logout-btn">Đăng xuất</button>
+        </div>
+
+        <p class="setting-hint">
+          Giữ chuột và kéo ngang trên phong cảnh để xoay thú cưng. Thú cưng lớn lên khi đạt cấp 2.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CỬA HÀNG -->
+  <div id="modal-shop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="shop-title" tabindex="-1">
+    <div class="modal-box shop-modal-box">
+      <div class="modal-header">
+        <h3 id="shop-title">Cửa hàng nông trại</h3>
+        <button class="modal-close" data-close="modal-shop" aria-label="Đóng cửa hàng">✕</button>
+      </div>
+      <div class="modal-body shop-body">
+        <div id="shop-categories" class="shop-tabs" role="group" aria-label="Danh mục cửa hàng">
+          <button type="button" class="shop-tab" aria-controls="shop-items" aria-pressed="true">Vật phẩm</button>
+          <button type="button" class="shop-tab" aria-controls="shop-decor" aria-pressed="false">Trang trí</button>
+        </div>
+        <div id="shop-items" class="shop-scroll shop-list">
+          <p id="shop-feedback" class="shop-feedback" role="alert" hidden></p>
+          <div class="shop-item">
+            <span class="shop-item-icon" aria-hidden="true">🌿</span>
+            <div>
+              <strong>Cỏ tươi</strong>
+              <p>+25 Độ no, +30 XP</p>
+            </div>
+            <button class="buy-btn" data-item="grass">20 Xu</button>
+          </div>
+          <div class="shop-item">
+            <span class="shop-item-icon" aria-hidden="true">💊</span>
+            <div>
+              <strong>Thuốc bổ Vitamin</strong>
+              <p>+30 Sức khỏe, +40 XP</p>
+            </div>
+            <button class="buy-btn" data-item="vitamin">35 Xu</button>
+          </div>
+          <div class="shop-item">
+            <span class="shop-item-icon" aria-hidden="true">⚽</span>
+            <div>
+              <strong>Bóng đồ chơi</strong>
+              <p>+30 Tinh thần, +50 XP</p>
+            </div>
+            <button class="buy-btn" data-item="ball">30 Xu</button>
+          </div>
+        </div>
+        <div id="shop-decor" class="shop-decor" hidden>
+          <div id="shop-decor-categories" class="shop-subtabs" role="group" aria-label="Danh mục trang trí">
+            <button type="button" class="shop-subtab" aria-controls="shop-landscapes" aria-pressed="true">Phong cảnh</button>
+            <button type="button" class="shop-subtab" aria-controls="shop-objects" aria-pressed="false">Đồ vật</button>
+          </div>
+          <div id="shop-landscapes" class="shop-scroll shop-choice-grid" role="group" aria-label="Phong cảnh"></div>
+          <div id="shop-objects" class="shop-scroll shop-choice-grid shop-object-grid" role="group" aria-label="Đồ vật" hidden></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

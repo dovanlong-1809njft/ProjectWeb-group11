@@ -1,0 +1,484 @@
+import { GameState } from "./gameState.js";
+import { PetScene3D } from "./scene3d.js";
+import { GameUI } from "./ui.js";
+import { ZoomController } from "./zoomControl.js";
+import { FarmRunnerGame } from "./farmRunner.js";
+import { FarmMemoryGame } from "./farmMemory.js";
+import { FarmCatcherGame } from "./farmCatcher.js";
+import { setupShopDecor } from "./shop.js";
+
+const state = new GameState();
+
+if (!state.hasProfile()) {
+  window.location.replace("select-pet.html");
+} else {
+  const ui = new GameUI();
+  let scene3d;
+  try {
+    scene3d = new PetScene3D(document.getElementById("canvas-container"), {
+      onStatusChange: (msg, hidden) => ui.setModelStatus(msg, hidden),
+    });
+  } catch {
+    ui.setModelStatus("Trình duyệt không mở được WebGL. Bạn vẫn có thể chăm sóc thú cưng.");
+  }
+
+  new ZoomController();
+
+  const refreshAll = () => {
+    const snapshot = state.getSnapshot();
+    ui.render(snapshot);
+    scene3d?.setPetModel(snapshot.petType, snapshot.petStage);
+  };
+
+  refreshAll();
+
+  const RUNNER_MODAL = "modal-farm-runner";
+  const HUB_MODAL = "modal-play-hub";
+  const playButton = document.getElementById("btn-play");
+  let farmRunner;
+  let runnerLoadId = 0;
+  let runnerReady = false;
+  let pendingRunnerSummary = null;
+
+  const runnerScoreEl = document.getElementById("runner-score");
+  const runnerHighScoreEl = document.getElementById("runner-highscore");
+  const runnerCoinsEl = document.getElementById("runner-coins");
+  const runnerPetTagEl = document.getElementById("runner-pet-tag");
+  const runnerStartOverlay = document.getElementById("runner-start-overlay");
+  const runnerResultOverlay = document.getElementById("runner-result-overlay");
+  const runnerNewRecordEl = document.getElementById("runner-new-record");
+  const runnerStage = document.getElementById("runner-stage");
+  const runnerStartButton = document.getElementById("btn-runner-start");
+  const runnerReplayButton = document.getElementById("btn-runner-replay");
+  const runnerLoadStatus = document.getElementById("runner-load-status");
+
+  const runnerCallbacks = {
+    onHudUpdate: ({ score, collectedCoins }) => {
+      runnerScoreEl.textContent = String(score);
+      runnerCoinsEl.textContent = String(collectedCoins);
+      const best = Math.max(score, state.getSnapshot().runnerHighScore);
+      runnerHighScoreEl.textContent = String(best);
+    },
+    onGameOver: ({ score, collectedCoins }) => {
+      const summary = state.previewRunnerReward({ score, collectedCoins });
+      pendingRunnerSummary = summary;
+
+      document.getElementById("result-score").textContent = String(summary.score);
+      document.getElementById("result-highscore").textContent = String(summary.highScore);
+      document.getElementById("reward-xp").textContent = `+${summary.xpGain} XP`;
+      document.getElementById("reward-coins").textContent = `+${summary.coinsGain} Xu`;
+      document.getElementById("reward-mood").textContent = `+${summary.moodGain}`;
+      document.getElementById("reward-hunger").textContent = `-${summary.hungerCost}`;
+      runnerNewRecordEl.classList.toggle("hidden", !summary.isNewRecord);
+
+      runnerResultOverlay.classList.remove("hidden");
+      runnerReplayButton.focus({ preventScroll: true });
+    },
+  };
+
+  function setRunnerLoadStatus(message, buttonText, disabled) {
+    runnerLoadStatus.hidden = !message;
+    runnerLoadStatus.textContent = message;
+    runnerStartButton.textContent = buttonText;
+    runnerStartButton.disabled = disabled;
+  }
+
+  async function prepareRunner(autoStart = false) {
+    const loadId = ++runnerLoadId;
+    runnerReady = false;
+    const snap = state.getSnapshot();
+    runnerPetTagEl.textContent = `${snap.petStageName} • Cấp ${snap.level}`;
+    runnerResultOverlay.classList.add("hidden");
+    runnerStartOverlay.classList.remove("hidden");
+    setRunnerLoadStatus("Đang tải mô hình thú cưng…", "Bắt đầu chạy", true);
+    if (autoStart) runnerStage.focus({ preventScroll: true });
+
+    if (!farmRunner) {
+      try {
+        farmRunner = new FarmRunnerGame(document.getElementById("runner-canvas-container"), runnerCallbacks);
+      } catch {
+        setRunnerLoadStatus("Trình duyệt không mở được WebGL cho mini-game.", "Thử lại", false);
+        return;
+      }
+    }
+    if (!farmRunner.isMounted) farmRunner.open();
+
+    try {
+      const loaded = await farmRunner.loadPet(snap.petType, snap.petStage);
+      if (loadId !== runnerLoadId || !loaded) return;
+    } catch {
+      if (loadId === runnerLoadId) {
+        setRunnerLoadStatus("Không tải được mô hình thú cưng. Hãy bấm Thử lại.", "Thử lại", false);
+      }
+      return;
+    }
+
+    runnerReady = true;
+    setRunnerLoadStatus("", "Bắt đầu chạy", false);
+    if (autoStart) startRunner();
+  }
+
+  function claimPendingReward() {
+    if (!pendingRunnerSummary) return null;
+    const summary = pendingRunnerSummary;
+    pendingRunnerSummary = null;
+    const res = state.applyRunnerReward(summary);
+    refreshAll();
+    return res;
+  }
+
+  function closeRunner() {
+    runnerLoadId += 1;
+    runnerReady = false;
+    farmRunner?.close();
+    ui.toggleModal(RUNNER_MODAL, false);
+  }
+
+  function startRunner() {
+    const check = state.canPlayMinigame();
+    if (!check.ok) {
+      closeRunner();
+      ui.spawnFloatingText(check.message);
+      return;
+    }
+    if (!runnerReady || !farmRunner.startRun()) return;
+    runnerStartOverlay.classList.add("hidden");
+    runnerStage.focus({ preventScroll: true });
+  }
+
+  function leaveRunner() {
+    const res = claimPendingReward();
+    closeRunner();
+    if (res) {
+      ui.spawnFloatingText(res.fxText);
+      scene3d?.triggerBounce(res.evolved ? 1.5 : 1.25);
+    }
+  }
+
+  // Nút FEED
+  document.getElementById("btn-feed").addEventListener("click", () => {
+    const res = state.feed();
+    ui.spawnFloatingText(res.fxText);
+    scene3d?.triggerBounce(res.evolved ? 1.5 : 1.0);
+    refreshAll();
+  });
+
+  // Nút PLAY -> mở Cửa sổ Chọn Mini-game (Mini-game Hub)
+  playButton.addEventListener("click", (event) => {
+    refreshAll();
+    ui.toggleModal(HUB_MODAL, true, event.currentTarget);
+  });
+
+  // Chọn Mini-game: Nông Trại Vượt Rào
+  document.getElementById("btn-launch-runner").addEventListener("click", () => {
+    const check = state.canPlayMinigame();
+    ui.toggleModal(HUB_MODAL, false);
+    if (!check.ok) {
+      ui.spawnFloatingText(check.message);
+      return;
+    }
+
+    runnerHighScoreEl.textContent = String(state.getSnapshot().runnerHighScore);
+    runnerScoreEl.textContent = "0";
+    runnerCoinsEl.textContent = "0";
+    ui.toggleModal(RUNNER_MODAL, true, playButton);
+    prepareRunner();
+  });
+
+  // Bắt đầu chạy trong Farm Runner
+  runnerStartButton.addEventListener("click", () => {
+    if (runnerStartOverlay.classList.contains("hidden")) return;
+    if (runnerReady) startRunner();
+    else prepareRunner();
+  });
+
+  // Nhận thưởng & Chơi lại ngay
+  runnerReplayButton.addEventListener("click", () => {
+    if (!claimPendingReward()) return;
+    const check = state.canPlayMinigame();
+    if (!check.ok) {
+      closeRunner();
+      ui.spawnFloatingText(check.message);
+      return;
+    }
+    prepareRunner(true);
+  });
+
+  document.getElementById("btn-runner-claim").addEventListener("click", leaveRunner);
+  document.getElementById("btn-exit-runner").addEventListener("click", leaveRunner);
+
+  // Mini-game: Lật Thẻ Nông Trại (4x3, 60 giây)
+  const MEMORY_MODAL = "modal-farm-memory";
+  let farmMemory;
+
+  const memoryTimerEl = document.getElementById("memory-timer");
+  const memoryTimerStatEl = memoryTimerEl.closest(".memory-timer-stat");
+  const memoryPairsEl = document.getElementById("memory-pairs");
+  const memoryMovesEl = document.getElementById("memory-moves");
+  const memoryBestTimeEl = document.getElementById("memory-besttime");
+  const memoryStartOverlay = document.getElementById("memory-start-overlay");
+  const memoryResultOverlay = document.getElementById("memory-result-overlay");
+  const memoryResultTitleEl = document.getElementById("memory-result-title");
+  const memoryResultSubtitleEl = document.getElementById("memory-result-subtitle");
+  const memoryNewRecordEl = document.getElementById("memory-new-record");
+  const memoryReplayButton = document.getElementById("btn-memory-replay");
+
+  const formatBestTime = (seconds) => (seconds > 0 ? `${seconds}s` : "Chưa có");
+
+  const memoryCallbacks = {
+    onHudUpdate: ({ timeLeft, matchedPairs, totalPairs, moves }) => {
+      memoryTimerEl.textContent = `${timeLeft}s`;
+      memoryTimerStatEl?.classList.toggle("is-low", timeLeft <= 10);
+      memoryPairsEl.textContent = `${matchedPairs} / ${totalPairs}`;
+      memoryMovesEl.textContent = String(moves);
+    },
+    onGameOver: (result) => {
+      const summary = state.previewMemoryReward(result);
+      state.applyMemoryReward(summary);
+      refreshAll();
+
+      memoryResultTitleEl.textContent = summary.won ? "TÌM ĐỦ 6 CẶP!" : "HẾT GIỜ RỒI!";
+      memoryResultSubtitleEl.textContent = summary.won
+        ? `Hoàn thành trong ${summary.elapsedSeconds} giây với ${summary.moves} lượt lật.`
+        : `Tìm được ${summary.matchedPairs}/${summary.totalPairs} cặp. Tìm đủ 6 cặp trong 60s để nhận xu!`;
+
+      document.getElementById("memory-result-pairs").textContent = `${summary.matchedPairs} / ${summary.totalPairs}`;
+      document.getElementById("memory-result-time").textContent = `${summary.elapsedSeconds}s`;
+      document.getElementById("memory-reward-coins").textContent = `+${summary.coinsGain} Xu`;
+      memoryNewRecordEl.classList.toggle("hidden", !summary.isNewRecord);
+      memoryBestTimeEl.textContent = formatBestTime(summary.bestTime);
+
+      memoryResultOverlay.classList.remove("hidden");
+      memoryReplayButton.focus({ preventScroll: true });
+    },
+  };
+
+  function closeMemoryGame() {
+    farmMemory?.close();
+    ui.toggleModal(MEMORY_MODAL, false);
+  }
+
+  document.getElementById("btn-launch-memory").addEventListener("click", () => {
+    ui.toggleModal(HUB_MODAL, false);
+
+    if (!farmMemory) {
+      farmMemory = new FarmMemoryGame(document.getElementById("memory-grid"), memoryCallbacks);
+    }
+
+    memoryBestTimeEl.textContent = formatBestTime(state.getSnapshot().memoryBestTime);
+    memoryResultOverlay.classList.add("hidden");
+    memoryStartOverlay.classList.remove("hidden");
+    farmMemory.open();
+    ui.toggleModal(MEMORY_MODAL, true, playButton);
+  });
+
+  document.getElementById("btn-memory-start").addEventListener("click", () => {
+    if (!farmMemory || memoryStartOverlay.classList.contains("hidden")) return;
+    memoryStartOverlay.classList.add("hidden");
+    farmMemory.startRound();
+  });
+
+  memoryReplayButton.addEventListener("click", () => {
+    if (memoryResultOverlay.classList.contains("hidden")) return;
+    memoryBestTimeEl.textContent = formatBestTime(state.getSnapshot().memoryBestTime);
+    memoryResultOverlay.classList.add("hidden");
+    farmMemory.startRound();
+  });
+
+  document.getElementById("btn-memory-return").addEventListener("click", closeMemoryGame);
+  document.getElementById("btn-exit-memory").addEventListener("click", closeMemoryGame);
+
+  // Mini-game: Hứng Cỏ Vàng (di chuyển trái-phải, vật rơi từ trên xuống, va chạm AABB)
+  const CATCHER_MODAL = "modal-farm-catcher";
+  let farmCatcher;
+  let pendingCatcherSummary = null;
+
+  const catcherTimerEl = document.getElementById("catcher-timer");
+  const catcherTimerStatEl = catcherTimerEl.closest(".catcher-timer-stat");
+  const catcherScoreEl = document.getElementById("catcher-score");
+  const catcherHighScoreEl = document.getElementById("catcher-highscore");
+  const catcherPetTagEl = document.getElementById("catcher-pet-tag");
+  const catcherStageEl = document.getElementById("catcher-stage");
+  const catcherStartOverlay = document.getElementById("catcher-start-overlay");
+  const catcherResultOverlay = document.getElementById("catcher-result-overlay");
+  const catcherResultSubtitleEl = document.getElementById("catcher-result-subtitle");
+  const catcherNewRecordEl = document.getElementById("catcher-new-record");
+  const catcherReplayButton = document.getElementById("btn-catcher-replay");
+
+  const catcherCallbacks = {
+    onHudUpdate: ({ score, timeLeft }) => {
+      catcherScoreEl.textContent = String(score);
+      catcherTimerEl.textContent = `${timeLeft}s`;
+      catcherTimerStatEl?.classList.toggle("is-low", timeLeft <= 10);
+      const best = Math.max(score, state.getSnapshot().catcherHighScore);
+      catcherHighScoreEl.textContent = String(best);
+    },
+    onGameOver: ({ score, caughtGrass, hitObstacles }) => {
+      const summary = state.previewCatcherReward({ score, caughtGrass, hitObstacles });
+      pendingCatcherSummary = summary;
+
+      catcherResultSubtitleEl.textContent = `Hứng được ${summary.caughtGrass} bó cỏ vàng • Chạm ${summary.hitObstacles} vật cản.`;
+      document.getElementById("catcher-result-score").textContent = String(summary.score);
+      document.getElementById("catcher-result-highscore").textContent = String(summary.highScore);
+      document.getElementById("catcher-reward-coins").textContent = `+${summary.coinsGain} Xu`;
+      document.getElementById("catcher-reward-xp").textContent = `+${summary.xpGain} XP`;
+      document.getElementById("catcher-reward-mood").textContent = `+${summary.moodGain}`;
+      document.getElementById("catcher-reward-hunger").textContent = `-${summary.hungerCost}`;
+      catcherNewRecordEl.classList.toggle("hidden", !summary.isNewRecord);
+
+      catcherResultOverlay.classList.remove("hidden");
+      catcherReplayButton.focus({ preventScroll: true });
+    },
+  };
+
+  function claimPendingCatcherReward() {
+    if (!pendingCatcherSummary) return null;
+    const summary = pendingCatcherSummary;
+    pendingCatcherSummary = null;
+    const res = state.applyCatcherReward(summary);
+    refreshAll();
+    return res;
+  }
+
+  function closeCatcherGame() {
+    farmCatcher?.close();
+    ui.toggleModal(CATCHER_MODAL, false);
+  }
+
+  function leaveCatcherGame() {
+    const res = claimPendingCatcherReward();
+    closeCatcherGame();
+    if (res) {
+      ui.spawnFloatingText(res.fxText);
+      scene3d?.triggerBounce(res.evolved ? 1.5 : 1.25);
+    }
+  }
+
+  document.getElementById("btn-launch-catcher").addEventListener("click", () => {
+    const check = state.canPlayMinigame();
+    ui.toggleModal(HUB_MODAL, false);
+    if (!check.ok) {
+      ui.spawnFloatingText(check.message);
+      return;
+    }
+
+    if (!farmCatcher) {
+      farmCatcher = new FarmCatcherGame(document.getElementById("catcher-canvas"), catcherCallbacks);
+    }
+
+    const snap = state.getSnapshot();
+    pendingCatcherSummary = null;
+    catcherPetTagEl.textContent = `${snap.petStageName} • Cấp ${snap.level}`;
+    catcherHighScoreEl.textContent = String(snap.catcherHighScore);
+    catcherResultOverlay.classList.add("hidden");
+    catcherStartOverlay.classList.remove("hidden");
+    farmCatcher.open(snap.petType);
+    ui.toggleModal(CATCHER_MODAL, true, playButton);
+  });
+
+  document.getElementById("btn-catcher-start").addEventListener("click", () => {
+    const check = state.canPlayMinigame();
+    if (!check.ok) {
+      closeCatcherGame();
+      ui.spawnFloatingText(check.message);
+      return;
+    }
+    catcherStartOverlay.classList.add("hidden");
+    catcherStageEl.focus({ preventScroll: true });
+    farmCatcher.startRound();
+  });
+
+  catcherReplayButton.addEventListener("click", () => {
+    if (!claimPendingCatcherReward()) return;
+    const check = state.canPlayMinigame();
+    if (!check.ok) {
+      closeCatcherGame();
+      ui.spawnFloatingText(check.message);
+      return;
+    }
+    const snap = state.getSnapshot();
+    catcherPetTagEl.textContent = `${snap.petStageName} • Cấp ${snap.level}`;
+    catcherHighScoreEl.textContent = String(snap.catcherHighScore);
+    catcherResultOverlay.classList.add("hidden");
+    catcherStageEl.focus({ preventScroll: true });
+    farmCatcher.open(snap.petType);
+    farmCatcher.startRound();
+  });
+
+  document.getElementById("btn-catcher-claim").addEventListener("click", leaveCatcherGame);
+  document.getElementById("btn-exit-catcher").addEventListener("click", leaveCatcherGame);
+
+  // Nút SHOP
+  const updateShopDecor = setupShopDecor(state, () => {
+    refreshAll();
+    ui.toggleModal("modal-shop", false);
+  });
+  const shopFeedback = document.getElementById("shop-feedback");
+  document.getElementById("btn-shop").addEventListener("click", (event) => {
+    shopFeedback.hidden = true;
+    shopFeedback.textContent = "";
+    updateShopDecor();
+    ui.toggleModal("modal-shop", true, event.currentTarget);
+  });
+
+  document.querySelectorAll(".buy-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const res = state.buyItem(btn.dataset.item);
+      if (!res.ok) {
+        shopFeedback.hidden = false;
+        shopFeedback.textContent = res.message;
+        shopFeedback.scrollIntoView({ block: "nearest" });
+        return;
+      }
+      ui.toggleModal("modal-shop", false);
+      ui.spawnFloatingText(res.fxText);
+      scene3d?.triggerBounce(res.evolved ? 1.5 : 1.15);
+      refreshAll();
+    });
+  });
+
+  // Chọn buổi ngày/đêm ngoài giao diện
+  document.querySelectorAll(".period-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.setTimeMode(btn.dataset.timeMode);
+      refreshAll();
+    });
+  });
+
+  // Cài đặt & Đăng xuất
+  document.getElementById("btn-settings").addEventListener("click", (event) => {
+    ui.toggleModal("modal-settings", true, event.currentTarget);
+  });
+
+  document.getElementById("toggle-dark-theme").addEventListener("change", (e) => {
+    state.setUiTheme(e.target.checked ? "dark" : "light");
+    refreshAll();
+  });
+
+  document.getElementById("toggle-sky-by-time").addEventListener("change", (e) => {
+    state.setSkyByTime(e.target.checked);
+    refreshAll();
+  });
+
+  document.getElementById("btn-logout").addEventListener("click", async () => {
+    const confirmed = window.confirm("Bạn có chắc muốn đăng xuất khỏi tài khoản?");
+    if (!confirmed) return;
+    await state.logout();
+  });
+
+  document.querySelectorAll("[data-close]").forEach((btn) => {
+    btn.addEventListener("click", () => ui.toggleModal(btn.dataset.close, false));
+  });
+
+  // Bộ đếm thời gian: 1 giây thực tế = 1 phút game (24 phút thực = 24 giờ game)
+  setInterval(() => {
+    state.advanceGameMinute();
+    refreshAll();
+  }, 1000);
+
+  // Giảm chỉ số theo thời gian (mỗi 20 giây)
+  setInterval(() => {
+    state.tickDecay();
+    refreshAll();
+  }, 20000);
+}

@@ -1,0 +1,318 @@
+import { PET_CATALOG, STORAGE_KEYS } from "./petCatalog.js";
+import { loadPlayerProfile, loadPlayerProgress, savePlayerProgress } from "./playerStorage.js";
+import { DECOR_OBJECTS, LANDSCAPES } from "./decorCatalog.js";
+
+const clamp = (val, min, max) => Math.max(min, Math.min(max, val));
+const MINUTES_PER_GAME_DAY = 24 * 60;
+const TIME_MODES = ["auto", "day", "sunset", "night"];
+const PLAYER_STATS = ["level", "xp", "xpToNext", "health", "hunger", "mood", "coins", "runnerHighScore", "memoryBestTime", "catcherHighScore"];
+
+export class GameState {
+  constructor() {
+    this.profile = loadPlayerProfile();
+    const saved = loadPlayerProgress(this.profile);
+    const fromSave = (key, fallback, min = 0, max = Number.MAX_SAFE_INTEGER) =>
+      Number.isSafeInteger(saved[key]) ? clamp(saved[key], min, max) : fallback;
+    const xpToNext = fromSave("xpToNext", 500, 1);
+
+    this.data = {
+      username: this.profile?.username || "Người chơi",
+      petType: this.profile?.petType || "cow",
+      level: fromSave("level", 1, 1),
+      xp: fromSave("xp", Math.min(120, xpToNext - 1), 0, xpToNext - 1),
+      xpToNext,
+      health: fromSave("health", 100, 0, 100),
+      hunger: fromSave("hunger", 95, 0, 100),
+      mood: fromSave("mood", 100, 0, 100),
+      coins: fromSave("coins", 100),
+      runnerHighScore: fromSave("runnerHighScore", 0),
+      memoryBestTime: fromSave("memoryBestTime", 0, 0, 60),
+      catcherHighScore: fromSave("catcherHighScore", 0),
+      // Mặc định bắt đầu lúc 08:00 Ngày 1 (24 phút thực = 24 giờ game)
+      gameDay: fromSave("gameDay", 1, 1),
+      gameMinutes: fromSave("gameMinutes", 8 * 60, 0, MINUTES_PER_GAME_DAY - 1),
+      timeMode: TIME_MODES.includes(saved.timeMode) ? saved.timeMode : "auto",
+      landscape: typeof saved.landscape === "string" && Object.hasOwn(LANDSCAPES, saved.landscape)
+        ? saved.landscape : "meadow",
+      skyByTime: saved.skyByTime !== false,
+      decorObjects: Array.isArray(saved.decorObjects)
+        ? [...new Set(saved.decorObjects.filter((id) => typeof id === "string" && Object.hasOwn(DECOR_OBJECTS, id)))]
+        : [],
+      uiTheme: localStorage.getItem(STORAGE_KEYS.THEME) === "dark" ? "dark" : "light",
+    };
+
+    this.shopCatalog = {
+      grass: { cost: 20, hunger: 25, health: 5, mood: 0, xp: 30, label: "+30 XP" },
+      vitamin: { cost: 35, hunger: 0, health: 30, mood: 5, xp: 40, label: "+40 XP" },
+      ball: { cost: 30, hunger: -5, health: 0, mood: 30, xp: 50, label: "+50 XP" },
+    };
+  }
+
+  #saveProgress(fields) {
+    if (!this.profile) return;
+
+    try {
+      const progress = loadPlayerProgress(this.profile);
+      for (const field of fields) progress[field] = this.data[field];
+      savePlayerProgress(this.profile, progress);
+    } catch {
+      // Keep the current session playable if browser storage is temporarily unavailable.
+    }
+  }
+
+  hasProfile() {
+    return Boolean(this.profile);
+  }
+
+  getSnapshot() {
+    const hour = Math.floor(this.data.gameMinutes / 60);
+    const minute = this.data.gameMinutes % 60;
+    const clockPeriod = this.getPeriodFromHour(hour);
+    const activePeriod = this.data.timeMode === "auto" ? clockPeriod : this.data.timeMode;
+    const backgroundPeriod = this.data.timeMode === "auto" && !this.data.skyByTime ? "day" : activePeriod;
+    const petInfo = PET_CATALOG[this.data.petType] || PET_CATALOG.cow;
+    const petStage = this.getPetStage();
+
+    return {
+      ...this.data,
+      decorObjects: [...this.data.decorObjects],
+      petStage,
+      petStageName: petInfo.stageNames[petStage] || petInfo.name,
+      formattedTime: `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`,
+      clockPeriod,
+      activePeriod,
+      backgroundPeriod,
+    };
+  }
+
+  getPetStage() {
+    return this.data.level >= 2 ? 2 : 1;
+  }
+
+  getPeriodFromHour(hour) {
+    if (hour >= 5 && hour < 17) return "day";
+    if (hour >= 17 && hour < 19) return "sunset";
+    return "night";
+  }
+
+  advanceGameMinute() {
+    this.data.gameMinutes += 1;
+    if (this.data.gameMinutes >= MINUTES_PER_GAME_DAY) {
+      this.data.gameMinutes = 0;
+      this.data.gameDay += 1;
+    }
+    this.#saveProgress(["gameDay", "gameMinutes"]);
+  }
+
+  setTimeMode(mode) {
+    if (TIME_MODES.includes(mode)) {
+      this.data.timeMode = mode;
+      this.#saveProgress(["timeMode"]);
+    }
+  }
+
+  setLandscape(id) {
+    if (!Object.hasOwn(LANDSCAPES, id)) return false;
+
+    this.data.landscape = id;
+    this.#saveProgress(["landscape"]);
+    return true;
+  }
+
+  setSkyByTime(enabled) {
+    this.data.skyByTime = Boolean(enabled);
+    this.#saveProgress(["skyByTime"]);
+  }
+
+  toggleDecorObject(id) {
+    if (!Object.hasOwn(DECOR_OBJECTS, id)) return false;
+
+    const objects = this.data.decorObjects;
+    this.data.decorObjects = objects.includes(id) ? objects.filter((object) => object !== id) : [...objects, id];
+    this.#saveProgress(["decorObjects"]);
+    return true;
+  }
+
+  setUiTheme(theme) {
+    this.data.uiTheme = theme === "dark" ? "dark" : "light";
+    localStorage.setItem(STORAGE_KEYS.THEME, this.data.uiTheme);
+  }
+
+  addXp(amount) {
+    const prevStage = this.getPetStage();
+    this.data.xp += amount;
+    let leveledUp = false;
+
+    while (this.data.xp >= this.data.xpToNext) {
+      this.data.xp -= this.data.xpToNext;
+      this.data.level += 1;
+      this.data.xpToNext = Math.round(this.data.xpToNext * 1.35);
+      this.data.coins += 50;
+      leveledUp = true;
+    }
+
+    const evolved = this.getPetStage() !== prevStage;
+    this.#saveProgress(PLAYER_STATS);
+    return { leveledUp, evolved };
+  }
+
+  feed() {
+    this.data.hunger = clamp(this.data.hunger + 15, 0, 100);
+    this.data.health = clamp(this.data.health + 5, 0, 100);
+    const { leveledUp, evolved } = this.addXp(20);
+
+    let fxText = "+20 XP";
+    if (evolved) fxText = "NÂNG CẤP LEVEL 2!";
+    else if (leveledUp) fxText = `LEVEL ${this.data.level}! +20 XP`;
+
+    return { fxText, evolved };
+  }
+
+  canPlayMinigame() {
+    if (this.data.hunger < 10) {
+      return { ok: false, message: "Thú cưng đang đói! Hãy cho ăn trước khi chơi." };
+    }
+    return { ok: true };
+  }
+
+  // Tính bảng thưởng quy đổi từ điểm số Mini-game Endless Runner
+  previewRunnerReward({ score, collectedCoins }) {
+    const xpGain = Math.min(250, 15 + Math.floor(score / 6));
+    const coinsGain = Math.min(180, 5 + Math.floor(score / 15) + collectedCoins * 3);
+    const moodGain = Math.min(35, 12 + Math.floor(score / 25));
+    const hungerCost = 10;
+    const isNewRecord = score > this.data.runnerHighScore;
+
+    return {
+      score,
+      highScore: Math.max(score, this.data.runnerHighScore),
+      isNewRecord,
+      xpGain,
+      coinsGain,
+      moodGain,
+      hungerCost,
+    };
+  }
+
+  applyRunnerReward(summary) {
+    if (summary.score > this.data.runnerHighScore) {
+      this.data.runnerHighScore = summary.score;
+    }
+
+    this.data.coins += summary.coinsGain;
+    this.data.mood = clamp(this.data.mood + summary.moodGain, 0, 100);
+    this.data.hunger = clamp(this.data.hunger - summary.hungerCost, 0, 100);
+    const { leveledUp, evolved } = this.addXp(summary.xpGain);
+
+    let fxText = `+${summary.xpGain} XP • +${summary.coinsGain} Xu`;
+    if (evolved) fxText = "NÂNG CẤP LEVEL 2!";
+    else if (leveledUp) fxText = `LEVEL ${this.data.level}! +${summary.xpGain} XP`;
+
+    return { fxText, evolved, leveledUp };
+  }
+
+  // Tính thưởng quy đổi từ lượt chơi Hứng Cỏ Vàng dựa trên điểm số
+  previewCatcherReward({ score, caughtGrass, hitObstacles }) {
+    const coinsGain = Math.min(120, Math.floor(score / 3));
+    const xpGain = Math.min(180, 10 + Math.floor(score / 4));
+    const moodGain = Math.min(30, 8 + Math.floor(score / 20));
+    const hungerCost = 10;
+    const isNewRecord = score > this.data.catcherHighScore;
+
+    return {
+      score,
+      caughtGrass,
+      hitObstacles,
+      highScore: Math.max(score, this.data.catcherHighScore),
+      isNewRecord,
+      xpGain,
+      coinsGain,
+      moodGain,
+      hungerCost,
+    };
+  }
+
+  applyCatcherReward(summary) {
+    if (summary.score > this.data.catcherHighScore) {
+      this.data.catcherHighScore = summary.score;
+    }
+
+    this.data.coins += summary.coinsGain;
+    this.data.mood = clamp(this.data.mood + summary.moodGain, 0, 100);
+    this.data.hunger = clamp(this.data.hunger - summary.hungerCost, 0, 100);
+    const { leveledUp, evolved } = this.addXp(summary.xpGain);
+
+    let fxText = summary.coinsGain > 0
+      ? `+${summary.coinsGain} Xu • +${summary.xpGain} XP`
+      : `+${summary.xpGain} XP`;
+    if (evolved) fxText = "NÂNG CẤP LEVEL 2!";
+    else if (leveledUp) fxText = `LEVEL ${this.data.level}! +${summary.xpGain} XP`;
+
+    return { fxText, evolved, leveledUp };
+  }
+
+  // Tính thưởng quy đổi từ lượt chơi Lật Thẻ Nông Trại
+  previewMemoryReward({ won, matchedPairs, totalPairs, timeLeft, elapsedSeconds, moves }) {
+    const coinsGain = won ? 40 + Math.floor(timeLeft / 2) : 0;
+    const isNewRecord = won && (this.data.memoryBestTime === 0 || elapsedSeconds < this.data.memoryBestTime);
+    const bestTime = isNewRecord ? elapsedSeconds : this.data.memoryBestTime;
+
+    return {
+      won,
+      matchedPairs,
+      totalPairs,
+      timeLeft,
+      elapsedSeconds,
+      moves,
+      bestTime,
+      isNewRecord,
+      coinsGain,
+    };
+  }
+
+  applyMemoryReward(summary) {
+    if (!summary.won) return;
+    if (summary.isNewRecord) {
+      this.data.memoryBestTime = summary.elapsedSeconds;
+    }
+
+    this.data.coins += summary.coinsGain;
+    this.#saveProgress(["coins", "memoryBestTime"]);
+  }
+
+  buyItem(itemId) {
+    if (!Object.hasOwn(this.shopCatalog, itemId)) {
+      return { ok: false, message: "Vật phẩm không tồn tại", evolved: false };
+    }
+    const item = this.shopCatalog[itemId];
+    if (this.data.coins < item.cost) {
+      return { ok: false, message: "Không đủ xu!", evolved: false };
+    }
+
+    this.data.coins -= item.cost;
+    this.data.hunger = clamp(this.data.hunger + item.hunger, 0, 100);
+    this.data.health = clamp(this.data.health + item.health, 0, 100);
+    this.data.mood = clamp(this.data.mood + item.mood, 0, 100);
+    const { leveledUp, evolved } = this.addXp(item.xp);
+
+    let fxText = item.label;
+    if (evolved) fxText = "NÂNG CẤP LEVEL 2!";
+    else if (leveledUp) fxText = `LEVEL ${this.data.level}! ${item.label}`;
+
+    return { ok: true, fxText, evolved };
+  }
+
+  tickDecay() {
+    this.data.hunger = clamp(this.data.hunger - 1, 0, 100);
+    this.data.mood = clamp(this.data.mood - 1, 0, 100);
+    if (this.data.hunger < 20) {
+      this.data.health = clamp(this.data.health - 2, 0, 100);
+    }
+    this.#saveProgress(["health", "hunger", "mood"]);
+  }
+
+  async logout() {
+    localStorage.removeItem(STORAGE_KEYS.PROFILE);
+    window.location.href = "select-pet.html";
+  }
+}
