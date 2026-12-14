@@ -45,6 +45,8 @@ export class GameUI {
       hubRunnerHighScore: document.getElementById("hub-runner-highscore"),
       hubMemoryBestTime: document.getElementById("hub-memory-besttime"),
       hubCatcherHighScore: document.getElementById("hub-catcher-highscore"),
+      feedButton: document.getElementById("btn-feed"),
+      feedLabel: document.querySelector("#btn-feed .action-label"),
     };
 
     document.addEventListener("keydown", (event) => this.#handleModalKeys(event));
@@ -79,22 +81,33 @@ export class GameUI {
     this.#updateStatBar("Hunger", snapshot.hunger);
     this.#updateStatBar("Mood", snapshot.mood);
 
+    this.el.periodButtons.forEach((btn) => {
+      btn.classList.toggle("is-active", btn.dataset.timeMode === snapshot.timeMode);
+    });
+
+    const isMeadow = snapshot.landscape === "meadow";
+    this.#renderDecor(isMeadow ? null : snapshot.landscape, snapshot.decorObjects);
+    this.renderClock(snapshot);
+  }
+
+  renderClock(snapshot) {
     const meta = PERIOD_META[snapshot.activePeriod] || PERIOD_META.day;
     this.el.clockIcon.textContent = meta.icon;
     this.el.clockDay.textContent = `Ngày ${snapshot.gameDay}`;
     this.el.clockTime.textContent = snapshot.formattedTime;
     this.el.clockPeriodLabel.textContent = meta.label;
 
-    this.el.periodButtons.forEach((btn) => {
-      btn.classList.toggle("is-active", btn.dataset.timeMode === snapshot.timeMode);
-    });
-
     const isMeadow = snapshot.landscape === "meadow";
     this.el.bgLayers.forEach((layer) => {
       layer.classList.toggle("is-active", isMeadow && layer.dataset.period === snapshot.backgroundPeriod);
     });
     this.el.customLandscape.dataset.lighting = snapshot.backgroundPeriod;
-    this.#renderDecor(isMeadow ? null : snapshot.landscape, snapshot.decorObjects);
+
+    const cooldown = snapshot.feedCooldownSeconds || 0;
+    if (this.el.feedButton && this.el.feedLabel) {
+      this.el.feedButton.disabled = cooldown > 0;
+      this.el.feedLabel.textContent = cooldown > 0 ? `FEED (${cooldown}s)` : "FEED";
+    }
   }
 
   #renderDecor(landscape, objects) {

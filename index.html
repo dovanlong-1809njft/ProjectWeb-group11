@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nông Trại Thú Ảo 3D — Trang Chủ</title>
+  <link rel="stylesheet" href="css/landing.css" />
+</head>
+<body>
+  <!-- THANH ĐIỀU HƯỚNG -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="index.html" class="brand">
+        <span class="brand-icon" aria-hidden="true">🐾</span>
+        <span>Nông Trại Thú Ảo 3D</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Điều hướng chính">
+        <a href="#features">Tính năng</a>
+        <a href="#pets">Thú cưng</a>
+        <a href="#minigames">Mini-game</a>
+        <a href="#guide">Hướng dẫn</a>
+      </nav>
+
+      <div class="header-actions">
+        <div id="guest-actions" class="header-actions">
+          <button type="button" class="btn btn-outline" data-open-auth="login">Đăng nhập</button>
+          <button type="button" class="btn btn-primary" data-open-auth="register">Đăng ký</button>
+        </div>
+
+        <div id="user-actions" class="header-actions hidden">
+          <span class="session-badge">👤 <span id="session-user-name">Người chơi</span></span>
+          <a href="select-pet.html" class="btn btn-primary">Vào nông trại</a>
+          <button type="button" id="btn-logout-home" class="btn btn-outline">Đăng xuất</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- PHẦN GIỚI THIỆU CHÍNH (HERO) -->
+  <main>
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <span class="hero-pill">🌱 Website Nuôi Thú Cưng Ảo 3D Trực Tuyến</span>
+          <h1>Nhận nuôi, chăm sóc &amp; chơi cùng thú cưng 3D ngay trên trình duyệt</h1>
+          <p class="hero-desc">
+            Chọn cho mình một người bạn đồng hành đáng yêu, theo dõi các chỉ số sức khỏe,
+            trang trí nông trại theo chu kỳ Ngày – Đêm và thử sức với 3 mini-game kiếm xu nhận thưởng.
+          </p>
+
+          <div class="hero-cta">
+            <button type="button" class="btn btn-primary btn-lg" data-open-auth="register">
+              Bắt đầu nhận nuôi ngay
+            </button>
+            <button type="button" class="btn btn-outline btn-lg" data-open-auth="login">
+              Đã có tài khoản? Đăng nhập
+            </button>
+          </div>
+          <p class="hero-note">
+            Hỗ trợ lưu tiến trình tự động theo tài khoản trên trình duyệt, tương thích máy tính và điện thoại.
+          </p>
+        </div>
+
+        <aside class="hero-showcase" aria-label="Xem trước thú cưng">
+          <div class="showcase-header">
+            <span>Bộ sưu tập thú cưng 3D</span>
+            <span class="showcase-tag">3 Loài có sẵn</span>
+          </div>
+          <div class="showcase-pets">
+            <div class="mini-pet-card">
+              <img src="assets/pets/cow-avatar.png" alt="Bò Sữa" />
+              <strong>Bò Sữa</strong>
+            </div>
+            <div class="mini-pet-card">
+              <img src="assets/pets/corgi-avatar.png" alt="Cún Corgi" />
+              <strong>Cún Corgi</strong>
+            </div>
+            <div class="mini-pet-card">
+              <img src="assets/pets/cat-avatar.png" alt="Mèo Mướp" />
+              <strong>Mèo Mướp</strong>
+            </div>
+          </div>
+          <div class="showcase-stats">
+            <span>❤ Sức khỏe</span>
+            <span>🥣 Độ no</span>
+            <span>😊 Tinh thần</span>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- TÍNH NĂNG NỔI BẬT -->
+    <section id="features" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Trải nghiệm chăm sóc sống động</h2>
+          <p>Kết hợp mô hình 3D Three.js với cơ chế nuôi dưỡng và cá nhân hóa nông trại.</p>
+        </div>
+
+        <div class="grid-4">
+          <article class="card">
+            <div class="card-icon">🧸</div>
+            <h3>Mô hình 3D xoay 360°</h3>
+            <p>Quan sát thú cưng trực tiếp trên sân chơi, kéo xoay mọi góc và thu phóng mượt mà.</p>
+          </article>
+          <article class="card">
+            <div class="card-icon">⭐</div>
+            <h3>Tiến hóa theo cấp độ</h3>
+            <p>Cho ăn, mua vật phẩm và chơi mini-game để tích lũy XP giúp thú cưng lên Level 2.</p>
+          </article>
+          <article class="card">
+            <div class="card-icon">🌅</div>
+            <h3>Chu kỳ Ngày &amp; Đêm</h3>
+            <p>Thay đổi ánh sáng Ban ngày, Hoàng hôn, Ban đêm tự động hoặc tùy chỉnh bối cảnh sân.</p>
+          </article>
+          <article class="card">
+            <div class="card-icon">💾</div>
+            <h3>Lưu tiến độ riêng</h3>
+            <p>Mỗi tài khoản lưu trữ độc lập chỉ số, xu, kỷ lục mini-game và đồ trang trí đã chọn.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- GIỚI THIỆU 3 LOÀI THÚ -->
+    <section id="pets" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>Chọn người bạn đồng hành của bạn</h2>
+          <p>Mỗi loài thú có ngoại hình 3D riêng và tên gọi phát triển theo từng giai đoạn.</p>
+        </div>
+
+        <div class="grid-3">
+          <article class="card pet-feature-card">
+            <img src="assets/pets/cow-avatar.png" alt="Bò Sữa" />
+            <h3>🐄 Bò Sữa</h3>
+            <p>Hiền lành, thích ăn cỏ tươi và chạy nhảy trên đồng cỏ. Có mô hình tiến hóa riêng ở Cấp 2.</p>
+            <span class="pet-badge">Có sẵn</span>
+          </article>
+          <article class="card pet-feature-card">
+            <img src="assets/pets/corgi-avatar.png" alt="Cún Corgi" />
+            <h3>🐕 Cún Corgi</h3>
+            <p>Năng động, thân thiện và luôn sẵn sàng tham gia các thử thách vượt rào cùng bạn.</p>
+            <span class="pet-badge">Có sẵn</span>
+          </article>
+          <article class="card pet-feature-card">
+            <img src="assets/pets/cat-avatar.png" alt="Mèo Mướp" />
+            <h3>🐈 Mèo Mướp</h3>
+            <p>Lanh lợi, thích khám phá sân vườn và rất giỏi trong các trò chơi nhanh tay tinh mắt.</p>
+            <span class="pet-badge">Có sẵn</span>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 MINI-GAME -->
+    <section id="minigames" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>3 Mini-game kiếm Xu &amp; XP</h2>
+          <p>Giữ cho thú cưng luôn vui vẻ và kiếm thêm xu mua thức ăn, vitamin hoặc đồ trang trí.</p>
+        </div>
+
+        <div class="grid-3">
+          <article class="card">
+            <div class="card-icon">🏃</div>
+            <h3>Nông Trại Vượt Rào</h3>
+            <p>Game chạy vô tận 2.5D với mô hình 3D thật của thú cưng. Nhảy qua chướng ngại vật và ăn xu vàng.</p>
+          </article>
+          <article class="card">
+            <div class="card-icon">🃏</div>
+            <h3>Lật Thẻ Nông Trại</h3>
+            <p>Thử thách trí nhớ 4×3 tìm đủ 6 cặp thẻ trong 60 giây để rinh về phần thưởng xu hấp dẫn.</p>
+          </article>
+          <article class="card">
+            <div class="card-icon">🌾</div>
+            <h3>Hứng Cỏ Vàng</h3>
+            <p>Di chuyển trái phải trong 45 giây để hứng thật nhiều bó cỏ vàng và né chướng ngại vật.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- HƯỚNG DẪN NHANH -->
+    <section id="guide" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>Bắt đầu chỉ với 3 bước</h2>
+          <p>Dành cho người mới làm quen với Nông Trại Thú Ảo 3D.</p>
+        </div>
+
+        <div class="grid-3">
+          <article class="card">
+            <span class="step-num">1</span>
+            <h3>Đăng ký / Đăng nhập</h3>
+            <p>Tạo tài khoản bằng email và mật khẩu để hệ thống lưu riêng tiến trình nuôi thú của bạn.</p>
+          </article>
+          <article class="card">
+            <span class="step-num">2</span>
+            <h3>Chọn &amp; đặt tên thú</h3>
+            <p>Xem trước mô hình 3D của Bò Sữa, Cún Corgi hoặc Mèo Mướp rồi xác nhận nhận nuôi.</p>
+          </article>
+          <article class="card">
+            <span class="step-num">3</span>
+            <h3>Chăm sóc mỗi ngày</h3>
+            <p>Giữ Độ no, Sức khỏe, Tinh thần luôn ổn định bằng nút FEED, cửa hàng SHOP và mini-game.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>Nông Trại Thú Ảo 3D</strong> • Đồ án Lập trình Web — Nhóm 11 (UTH)
+      </div>
+      <div class="footer-links">
+        <a href="index.html">Trang chủ</a>
+        <a href="select-pet.html">Chọn thú cưng</a>
+        <a href="game.html">Vào game</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- MODAL ĐĂNG NHẬP / ĐĂNG KÝ -->
+  <div id="auth-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="tab-login">
+    <div class="auth-modal">
+      <div class="auth-modal-header">
+        <div class="auth-tabs" role="tablist">
+          <button type="button" id="tab-login" class="auth-tab is-active" role="tab" aria-selected="true">
+            Đăng nhập
+          </button>
+          <button type="button" id="tab-register" class="auth-tab" role="tab" aria-selected="false">
+            Đăng ký
+          </button>
+        </div>
+        <button type="button" id="btn-close-auth" class="modal-close" aria-label="Đóng">✕</button>
+      </div>
+
+      <!-- Form Đăng nhập -->
+      <form id="login-form" class="auth-form" novalidate>
+        <div class="form-field">
+          <label for="login-email">Email</label>
+          <input type="email" id="login-email" placeholder="nhapemail@example.com" autocomplete="email" required />
+          <div id="login-email-error" class="field-error" role="alert"></div>
+        </div>
+
+        <div class="form-field">
+          <label for="login-password">Mật khẩu</label>
+          <input type="password" id="login-password" placeholder="Nhập mật khẩu" autocomplete="current-password" required />
+          <div id="login-password-error" class="field-error" role="alert"></div>
+        </div>
+
+        <div id="login-status" class="form-status" role="alert"></div>
+
+        <button type="submit" class="btn btn-primary btn-full">Đăng nhập</button>
+        <p class="form-switch">
+          Chưa có tài khoản?
+          <button type="button" class="link-btn" data-switch-auth="register">Đăng ký ngay</button>
+        </p>
+      </form>
+
+      <!-- Form Đăng ký -->
+      <form id="register-form" class="auth-form hidden" novalidate>
+        <div class="form-field">
+          <label for="reg-name">Tên tài khoản</label>
+          <input type="text" id="reg-name" maxlength="20" placeholder="Từ 2 đến 20 ký tự" autocomplete="username" required />
+          <div id="reg-name-error" class="field-error" role="alert"></div>
+        </div>
+
+        <div class="form-field">
+          <label for="reg-email">Email</label>
+          <input type="email" id="reg-email" placeholder="nhapemail@example.com" autocomplete="email" required />
+          <div id="reg-email-error" class="field-error" role="alert"></div>
+        </div>
+
+        <div class="form-field">
+          <label for="reg-password">Mật khẩu</label>
+          <input type="password" id="reg-password" placeholder="Ít nhất 6 ký tự" autocomplete="new-password" required />
+          <div id="reg-password-error" class="field-error" role="alert"></div>
+        </div>
+
+        <div class="form-field">
+          <label for="reg-confirm">Xác nhận mật khẩu</label>
+          <input type="password" id="reg-confirm" placeholder="Nhập lại mật khẩu" autocomplete="new-password" required />
+          <div id="reg-confirm-error" class="field-error" role="alert"></div>
+        </div>
+
+        <div id="register-status" class="form-status" role="alert"></div>
+
+        <button type="submit" class="btn btn-primary btn-full">Tạo tài khoản &amp; Nhận nuôi</button>
+        <p class="form-switch">
+          Đã có tài khoản?
+          <button type="button" class="link-btn" data-switch-auth="login">Đăng nhập</button>
+        </p>
+      </form>
+    </div>
+  </div>
+
+  <script type="module" src="js/landing.js"></script>
+</body>
+</html>

@@ -515,13 +515,19 @@ body {
   transition: transform 0.1s ease, box-shadow 0.1s ease;
 }
 
-.action-btn:hover {
+.action-btn:hover:not(:disabled) {
   transform: translateY(-2px);
 }
 
-.action-btn:active {
+.action-btn:active:not(:disabled) {
   transform: translateY(3px);
   box-shadow: 0 1px 0 var(--wood-dark);
+}
+
+.action-btn:disabled {
+  opacity: 0.62;
+  cursor: not-allowed;
+  filter: grayscale(0.25);
 }
 
 .action-emoji {
