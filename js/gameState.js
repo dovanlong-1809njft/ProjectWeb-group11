@@ -4,8 +4,22 @@ import { DECOR_OBJECTS, LANDSCAPES } from "./decorCatalog.js";
 
 const clamp = (val, min, max) => Math.max(min, Math.min(max, val));
 const MINUTES_PER_GAME_DAY = 24 * 60;
+const FEED_COOLDOWN_MS = 20000;
+const CLOCK_SAVE_INTERVAL_MINUTES = 15;
 const TIME_MODES = ["auto", "day", "sunset", "night"];
-const PLAYER_STATS = ["level", "xp", "xpToNext", "health", "hunger", "mood", "coins", "runnerHighScore", "memoryBestTime", "catcherHighScore"];
+const PLAYER_STATS = [
+  "level",
+  "xp",
+  "xpToNext",
+  "health",
+  "hunger",
+  "mood",
+  "coins",
+  "lastFeedAt",
+  "runnerHighScore",
+  "memoryBestTime",
+  "catcherHighScore",
+];
 
 export class GameState {
   constructor() {
@@ -25,6 +39,7 @@ export class GameState {
       hunger: fromSave("hunger", 95, 0, 100),
       mood: fromSave("mood", 100, 0, 100),
       coins: fromSave("coins", 100),
+      lastFeedAt: fromSave("lastFeedAt", 0),
       runnerHighScore: fromSave("runnerHighScore", 0),
       memoryBestTime: fromSave("memoryBestTime", 0, 0, 60),
       catcherHighScore: fromSave("catcherHighScore", 0),
@@ -72,12 +87,14 @@ export class GameState {
     const backgroundPeriod = this.data.timeMode === "auto" && !this.data.skyByTime ? "day" : activePeriod;
     const petInfo = PET_CATALOG[this.data.petType] || PET_CATALOG.cow;
     const petStage = this.getPetStage();
+    const feedCooldownSeconds = Math.ceil(this.getFeedCooldownRemainingMs() / 1000);
 
     return {
       ...this.data,
       decorObjects: [...this.data.decorObjects],
       petStage,
       petStageName: petInfo.stageNames[petStage] || petInfo.name,
+      feedCooldownSeconds,
       formattedTime: `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`,
       clockPeriod,
       activePeriod,
@@ -101,6 +118,12 @@ export class GameState {
       this.data.gameMinutes = 0;
       this.data.gameDay += 1;
     }
+    if (this.data.gameMinutes % CLOCK_SAVE_INTERVAL_MINUTES === 0) {
+      this.saveClockProgress();
+    }
+  }
+
+  saveClockProgress() {
     this.#saveProgress(["gameDay", "gameMinutes"]);
   }
 
@@ -156,16 +179,32 @@ export class GameState {
     return { leveledUp, evolved };
   }
 
-  feed() {
-    this.data.hunger = clamp(this.data.hunger + 15, 0, 100);
-    this.data.health = clamp(this.data.health + 5, 0, 100);
-    const { leveledUp, evolved } = this.addXp(20);
+  getFeedCooldownRemainingMs(now = Date.now()) {
+    return Math.max(0, this.data.lastFeedAt + FEED_COOLDOWN_MS - now);
+  }
 
-    let fxText = "+20 XP";
+  feed(now = Date.now()) {
+    const remainingMs = this.getFeedCooldownRemainingMs(now);
+    if (remainingMs > 0) {
+      const remainingSeconds = Math.ceil(remainingMs / 1000);
+      return {
+        ok: false,
+        evolved: false,
+        remainingSeconds,
+        message: `Chờ ${remainingSeconds}s nữa mới có thể cho ăn tiếp!`,
+      };
+    }
+
+    this.data.lastFeedAt = now;
+    this.data.hunger = clamp(this.data.hunger + 12, 0, 100);
+    this.data.health = clamp(this.data.health + 4, 0, 100);
+    const { leveledUp, evolved } = this.addXp(10);
+
+    let fxText = "+10 XP";
     if (evolved) fxText = "NÂNG CẤP LEVEL 2!";
-    else if (leveledUp) fxText = `LEVEL ${this.data.level}! +20 XP`;
+    else if (leveledUp) fxText = `LEVEL ${this.data.level}! +10 XP`;
 
-    return { fxText, evolved };
+    return { ok: true, fxText, evolved };
   }
 
   canPlayMinigame() {

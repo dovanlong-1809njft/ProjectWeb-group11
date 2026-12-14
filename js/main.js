@@ -158,6 +158,11 @@ if (!state.hasProfile()) {
   // Nút FEED
   document.getElementById("btn-feed").addEventListener("click", () => {
     const res = state.feed();
+    if (!res.ok) {
+      ui.spawnFloatingText(res.message);
+      refreshAll();
+      return;
+    }
     ui.spawnFloatingText(res.fxText);
     scene3d?.triggerBounce(res.evolved ? 1.5 : 1.0);
     refreshAll();
@@ -473,7 +478,7 @@ if (!state.hasProfile()) {
   // Bộ đếm thời gian: 1 giây thực tế = 1 phút game (24 phút thực = 24 giờ game)
   setInterval(() => {
     state.advanceGameMinute();
-    refreshAll();
+    ui.renderClock(state.getSnapshot());
   }, 1000);
 
   // Giảm chỉ số theo thời gian (mỗi 20 giây)
@@ -481,4 +486,8 @@ if (!state.hasProfile()) {
     state.tickDecay();
     refreshAll();
   }, 20000);
+
+  window.addEventListener("pagehide", () => {
+    state.saveClockProgress();
+  });
 }
