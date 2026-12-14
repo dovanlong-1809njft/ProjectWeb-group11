@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { PET_CATALOG } from "./petCatalog.js";
+import { loadAuthSession, updateSessionPet } from "./authStorage.js";
 import { loadPlayerProfile, savePlayerProfile } from "./playerStorage.js";
 import { ZoomController } from "./zoomControl.js";
 
@@ -324,9 +325,16 @@ window.addEventListener("keydown", (e) => {
 
 function loadSavedProfileHint() {
   const saved = loadPlayerProfile();
-  if (!saved) return;
-  usernameInput.value = saved.username;
-  activeIndex = petList.findIndex((pet) => pet.id === saved.petType);
+  if (saved) {
+    usernameInput.value = saved.username;
+    activeIndex = petList.findIndex((pet) => pet.id === saved.petType);
+    return;
+  }
+
+  const session = loadAuthSession();
+  if (session) {
+    usernameInput.value = session.displayName;
+  }
 }
 
 startForm.addEventListener("submit", (e) => {
@@ -355,6 +363,7 @@ startForm.addEventListener("submit", (e) => {
 
   try {
     savePlayerProfile(username, activePet.id);
+    updateSessionPet(activePet.id, username);
   } catch {
     formErrorEl.textContent = "Không thể lưu tài khoản. Hãy kiểm tra quyền lưu dữ liệu của trình duyệt.";
     return;

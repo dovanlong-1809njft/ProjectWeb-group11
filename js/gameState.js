@@ -1,4 +1,5 @@
 import { PET_CATALOG, STORAGE_KEYS } from "./petCatalog.js";
+import { clearAuthSession } from "./authStorage.js";
 import { loadPlayerProfile, loadPlayerProgress, savePlayerProgress } from "./playerStorage.js";
 import { DECOR_OBJECTS, LANDSCAPES } from "./decorCatalog.js";
 
@@ -351,7 +352,8 @@ export class GameState {
   }
 
   async logout() {
+    clearAuthSession();
     localStorage.removeItem(STORAGE_KEYS.PROFILE);
-    window.location.href = "select-pet.html";
+    window.location.href = "index.html";
   }
 }
