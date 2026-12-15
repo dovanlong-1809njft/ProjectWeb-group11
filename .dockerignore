@@ -4,6 +4,6 @@ vendor
 storage
 public/assets
 README.md
-HUONG_DAN.txt
 docker-compose.yml
 Dockerfile
+srs
