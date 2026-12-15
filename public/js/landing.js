@@ -1,8 +1,9 @@
 import {
-  clearAuthSession,
   loadAuthSession,
   loginAccount,
+  logoutAccount,
   registerAccount,
+  syncAuthSession,
 } from "./authStorage.js";
 import { savePlayerProfile } from "./playerStorage.js";
 
@@ -171,10 +172,11 @@ registerForm.addEventListener("submit", async (e) => {
   window.location.href = "select-pet.html";
 });
 
-btnLogoutHome?.addEventListener("click", () => {
-  clearAuthSession();
+btnLogoutHome?.addEventListener("click", async () => {
+  await logoutAccount();
   localStorage.removeItem("pet_game_profile");
   syncHeaderSession();
 });
 
 syncHeaderSession();
+syncAuthSession().then(() => syncHeaderSession());

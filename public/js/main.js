@@ -31,6 +31,9 @@ if (!state.hasProfile()) {
   };
 
   refreshAll();
+  state.syncFromServer().then((synced) => {
+    if (synced) refreshAll();
+  });
 
   const RUNNER_MODAL = "modal-farm-runner";
   const HUB_MODAL = "modal-play-hub";
