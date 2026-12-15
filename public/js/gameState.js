@@ -1,5 +1,5 @@
 import { PET_CATALOG, STORAGE_KEYS } from "./petCatalog.js";
-import { clearAuthSession } from "./authStorage.js";
+import { logoutAccount } from "./authStorage.js";
 import { loadPlayerProfile, loadPlayerProgress, savePlayerProgress } from "./playerStorage.js";
 import { DECOR_OBJECTS, LANDSCAPES } from "./decorCatalog.js";
 
@@ -25,6 +25,7 @@ const PLAYER_STATS = [
 export class GameState {
   constructor() {
     this.profile = loadPlayerProfile();
+    this.serverSyncEnabled = false;
     const saved = loadPlayerProgress(this.profile);
     const fromSave = (key, fallback, min = 0, max = Number.MAX_SAFE_INTEGER) =>
       Number.isSafeInteger(saved[key]) ? clamp(saved[key], min, max) : fallback;
@@ -64,7 +65,7 @@ export class GameState {
     };
   }
 
-  #saveProgress(fields) {
+  #saveProgress(fields, extra = {}) {
     if (!this.profile) return;
 
     try {
@@ -73,6 +74,78 @@ export class GameState {
       savePlayerProgress(this.profile, progress);
     } catch {
       // Keep the current session playable if browser storage is temporarily unavailable.
+    }
+
+    if (!this.serverSyncEnabled || extra.skipServer) return;
+
+    const payload = { petType: this.data.petType };
+    for (const field of fields) payload[field] = this.data[field];
+    if (extra.recordGame) payload.recordGame = extra.recordGame;
+
+    fetch("/api/progress", {
+      method: "POST",
+      credentials: "same-origin",
+      keepalive: true,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }).catch(() => {
+      // Ignore transient network errors; local cache stays intact.
+    });
+  }
+
+  async syncFromServer() {
+    if (!this.profile) return false;
+    try {
+      const url = `/api/progress?petType=${encodeURIComponent(this.data.petType)}`;
+      const response = await fetch(url, { credentials: "same-origin" });
+      if (!response.ok) return false;
+
+      const body = await response.json();
+      if (!body?.ok || !body.progress) return false;
+
+      const p = body.progress;
+      this.serverSyncEnabled = true;
+      if (body.account?.displayName) {
+        this.data.username = body.account.displayName;
+      }
+
+      const toInt = (val, fallback, min = 0, max = Number.MAX_SAFE_INTEGER) =>
+        Number.isSafeInteger(val) ? clamp(val, min, max) : fallback;
+
+      const xpToNext = toInt(p.xpToNext, this.data.xpToNext, 1);
+      this.data.level = toInt(p.level, this.data.level, 1);
+      this.data.xpToNext = xpToNext;
+      this.data.xp = toInt(p.xp, this.data.xp, 0, xpToNext - 1);
+      this.data.health = toInt(p.health, this.data.health, 0, 100);
+      this.data.hunger = toInt(p.hunger, this.data.hunger, 0, 100);
+      this.data.mood = toInt(p.mood, this.data.mood, 0, 100);
+      this.data.coins = toInt(p.coins, this.data.coins, 0);
+      this.data.lastFeedAt = toInt(p.lastFeedAt, this.data.lastFeedAt, 0);
+      this.data.gameDay = toInt(p.gameDay, this.data.gameDay, 1);
+      this.data.gameMinutes = toInt(p.gameMinutes, this.data.gameMinutes, 0, MINUTES_PER_GAME_DAY - 1);
+      this.data.runnerHighScore = toInt(p.runnerHighScore, this.data.runnerHighScore, 0);
+      this.data.catcherHighScore = toInt(p.catcherHighScore, this.data.catcherHighScore, 0);
+      this.data.memoryBestTime = toInt(p.memoryBestTime, this.data.memoryBestTime, 0, 60);
+      if (TIME_MODES.includes(p.timeMode)) this.data.timeMode = p.timeMode;
+      if (typeof p.skyByTime === "boolean") this.data.skyByTime = p.skyByTime;
+      if (typeof p.landscape === "string" && Object.hasOwn(LANDSCAPES, p.landscape)) {
+        this.data.landscape = p.landscape;
+      }
+      if (Array.isArray(p.decorObjects)) {
+        this.data.decorObjects = [...new Set(p.decorObjects.filter((id) => Object.hasOwn(DECOR_OBJECTS, id)))];
+      }
+      if (p.uiTheme === "dark" || p.uiTheme === "light") {
+        this.data.uiTheme = p.uiTheme;
+        localStorage.setItem(STORAGE_KEYS.THEME, this.data.uiTheme);
+      }
+
+      this.#saveProgress(
+        [...PLAYER_STATS, "gameDay", "gameMinutes", "timeMode", "skyByTime", "landscape", "decorObjects"],
+        { skipServer: true }
+      );
+      return true;
+    } catch {
+      return false;
     }
   }
 
@@ -160,9 +233,10 @@ export class GameState {
   setUiTheme(theme) {
     this.data.uiTheme = theme === "dark" ? "dark" : "light";
     localStorage.setItem(STORAGE_KEYS.THEME, this.data.uiTheme);
+    this.#saveProgress(["uiTheme"]);
   }
 
-  addXp(amount) {
+  addXp(amount, extra = {}) {
     const prevStage = this.getPetStage();
     this.data.xp += amount;
     let leveledUp = false;
@@ -176,7 +250,7 @@ export class GameState {
     }
 
     const evolved = this.getPetStage() !== prevStage;
-    this.#saveProgress(PLAYER_STATS);
+    this.#saveProgress(PLAYER_STATS, extra);
     return { leveledUp, evolved };
   }
 
@@ -242,7 +316,7 @@ export class GameState {
     this.data.coins += summary.coinsGain;
     this.data.mood = clamp(this.data.mood + summary.moodGain, 0, 100);
     this.data.hunger = clamp(this.data.hunger - summary.hungerCost, 0, 100);
-    const { leveledUp, evolved } = this.addXp(summary.xpGain);
+    const { leveledUp, evolved } = this.addXp(summary.xpGain, { recordGame: "runner" });
 
     let fxText = `+${summary.xpGain} XP • +${summary.coinsGain} Xu`;
     if (evolved) fxText = "NÂNG CẤP LEVEL 2!";
@@ -280,7 +354,7 @@ export class GameState {
     this.data.coins += summary.coinsGain;
     this.data.mood = clamp(this.data.mood + summary.moodGain, 0, 100);
     this.data.hunger = clamp(this.data.hunger - summary.hungerCost, 0, 100);
-    const { leveledUp, evolved } = this.addXp(summary.xpGain);
+    const { leveledUp, evolved } = this.addXp(summary.xpGain, { recordGame: "catcher" });
 
     let fxText = summary.coinsGain > 0
       ? `+${summary.coinsGain} Xu • +${summary.xpGain} XP`
@@ -317,7 +391,7 @@ export class GameState {
     }
 
     this.data.coins += summary.coinsGain;
-    this.#saveProgress(["coins", "memoryBestTime"]);
+    this.#saveProgress(["coins", "memoryBestTime"], { recordGame: "memory" });
   }
 
   buyItem(itemId) {
@@ -333,7 +407,17 @@ export class GameState {
     this.data.hunger = clamp(this.data.hunger + item.hunger, 0, 100);
     this.data.health = clamp(this.data.health + item.health, 0, 100);
     this.data.mood = clamp(this.data.mood + item.mood, 0, 100);
-    const { leveledUp, evolved } = this.addXp(item.xp);
+    const { leveledUp, evolved } = this.addXp(item.xp, { skipServer: this.serverSyncEnabled });
+
+    if (this.serverSyncEnabled) {
+      fetch("/api/shop/buy", {
+        method: "POST",
+        credentials: "same-origin",
+        keepalive: true,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ petType: this.data.petType, itemCode: itemId }),
+      }).catch(() => {});
+    }
 
     let fxText = item.label;
     if (evolved) fxText = "NÂNG CẤP LEVEL 2!";
@@ -352,7 +436,7 @@ export class GameState {
   }
 
   async logout() {
-    clearAuthSession();
+    await logoutAccount();
     localStorage.removeItem(STORAGE_KEYS.PROFILE);
     window.location.href = "index.html";
   }

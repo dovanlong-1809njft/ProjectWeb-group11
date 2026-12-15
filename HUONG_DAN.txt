@@ -15,3 +15,8 @@ HƯỚNG DẪN CHẠY GAME NÔNG TRẠI THÚ ẢO 3D (v7)
        hàng rào gỗ, tảng đá và nhặt đồng xu vàng.
      + Kết thúc màn hiển thị Bảng Tổng kết & Quy đổi thưởng (XP, Xu, Tinh thần, Độ no)
        và cộng trực tiếp về Main Game Screen (nếu đủ XP lên Lv2, thú cưng tự tiến hóa).
+
+
+Tắt cụm container: docker compose down
+Bật lại: docker compose up -d
+Reset sạch DB để nạp lại database.sql từ đầu: docker compose down -v rồi docker compose up -d

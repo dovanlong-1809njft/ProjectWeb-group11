@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { PET_CATALOG } from "./petCatalog.js";
-import { loadAuthSession, updateSessionPet } from "./authStorage.js";
+import { loadAuthSession, syncAuthSession, updateSessionPet } from "./authStorage.js";
 import { loadPlayerProfile, savePlayerProfile } from "./playerStorage.js";
 import { ZoomController } from "./zoomControl.js";
 
@@ -337,7 +337,7 @@ function loadSavedProfileHint() {
   }
 }
 
-startForm.addEventListener("submit", (e) => {
+startForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   const activePet = petList[activeIndex];
   const username = usernameInput.value.trim().normalize();
@@ -360,11 +360,13 @@ startForm.addEventListener("submit", (e) => {
   }
 
   formErrorEl.textContent = "";
+  startBtn.disabled = true;
 
   try {
     savePlayerProfile(username, activePet.id);
-    updateSessionPet(activePet.id, username);
+    await updateSessionPet(activePet.id, username);
   } catch {
+    startBtn.disabled = false;
     formErrorEl.textContent = "Không thể lưu tài khoản. Hãy kiểm tra quyền lưu dữ liệu của trình duyệt.";
     return;
   }
@@ -377,3 +379,13 @@ usernameInput.addEventListener("input", () => {
 
 loadSavedProfileHint();
 selectByIndex(activeIndex);
+syncAuthSession().then((session) => {
+  if (!session) return;
+  if (!usernameInput.value.trim()) {
+    usernameInput.value = session.displayName;
+  }
+  if (session.petType && !loadPlayerProfile()) {
+    const idx = petList.findIndex((pet) => pet.id === session.petType);
+    if (idx >= 0) selectByIndex(idx);
+  }
+});
