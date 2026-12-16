@@ -22,12 +22,14 @@ export class PetScene3D {
     this.lastPointerX = 0;
     this.targetRotationY = 0.12;
     this.bounceEnergy = 0;
+    this.isPaused = false;
+    this.rafId = null;
 
     this.#initRenderer();
     this.#initNeutralLights();
     this.#initShadowPlane();
     this.#bindEvents();
-    this.#animate();
+    this.#startLoop();
   }
 
   #initRenderer() {
@@ -40,9 +42,9 @@ export class PetScene3D {
     this.camera.position.set(0, 1.45, 5.8);
     this.camera.lookAt(0, 0.68, 0);
 
-    this.renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+    this.renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: "high-performance" });
     this.renderer.setSize(width, height);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.02;
@@ -165,6 +167,24 @@ export class PetScene3D {
     this.bounceEnergy = Math.max(this.bounceEnergy, power);
   }
 
+  setPaused(paused) {
+    this.isPaused = Boolean(paused);
+    if (this.isPaused || document.hidden) {
+      if (this.rafId !== null) {
+        cancelAnimationFrame(this.rafId);
+        this.rafId = null;
+      }
+      return;
+    }
+    this.#startLoop();
+  }
+
+  #startLoop() {
+    if (this.rafId !== null || this.isPaused || document.hidden) return;
+    this.clock.getDelta();
+    this.rafId = requestAnimationFrame(() => this.#animate());
+  }
+
   #bindEvents() {
     const dom = this.renderer.domElement;
 
@@ -184,6 +204,17 @@ export class PetScene3D {
       this.isDragging = false;
     });
 
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        if (this.rafId !== null) {
+          cancelAnimationFrame(this.rafId);
+          this.rafId = null;
+        }
+      } else {
+        this.#startLoop();
+      }
+    });
+
     const resizeObserver = new ResizeObserver(() => this.#handleResize());
     resizeObserver.observe(this.container);
     window.addEventListener("resize", () => this.#handleResize());
@@ -199,9 +230,13 @@ export class PetScene3D {
   }
 
   #animate() {
-    requestAnimationFrame(() => this.#animate());
+    if (this.isPaused || document.hidden) {
+      this.rafId = null;
+      return;
+    }
+    this.rafId = requestAnimationFrame(() => this.#animate());
 
-    const dt = this.clock.getDelta();
+    const dt = Math.min(0.05, this.clock.getDelta());
     const elapsed = this.clock.elapsedTime;
 
     if (this.petModel) {

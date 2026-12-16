@@ -12,8 +12,10 @@ const state = new GameState();
 if (!state.hasProfile()) {
   window.location.replace("select-pet.html");
 } else {
-  const ui = new GameUI();
   let scene3d;
+  const ui = new GameUI({
+    onModalChange: (isOpen) => scene3d?.setPaused(isOpen),
+  });
   try {
     scene3d = new PetScene3D(document.getElementById("canvas-container"), {
       onStatusChange: (msg, hidden) => ui.setModelStatus(msg, hidden),

@@ -54,8 +54,8 @@ class PreviewScene3D {
     this.camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
     this.camera.position.set(0, 1.45, this.targetCamZ);
 
-    this.renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: "high-performance" });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.02;
@@ -87,9 +87,10 @@ class PreviewScene3D {
     this.pivot.position.set(0, -0.28, 0.85);
     this.shadowPlane.position.y = this.pivot.position.y;
 
+    this.rafId = null;
     this.#resize();
     this.#bindEvents();
-    this.#animate();
+    this.#startLoop();
   }
 
   setZoomLevel(zoomLevel) {
@@ -187,7 +188,23 @@ class PreviewScene3D {
       this.isDragging = false;
     });
 
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        if (this.rafId !== null) {
+          cancelAnimationFrame(this.rafId);
+          this.rafId = null;
+        }
+      } else {
+        this.#startLoop();
+      }
+    });
+
     window.addEventListener("resize", () => this.#resize());
+  }
+
+  #startLoop() {
+    if (this.rafId !== null || document.hidden) return;
+    this.rafId = requestAnimationFrame(() => this.#animate());
   }
 
   #resize() {
@@ -213,7 +230,11 @@ class PreviewScene3D {
   }
 
   #animate() {
-    requestAnimationFrame(() => this.#animate());
+    if (document.hidden) {
+      this.rafId = null;
+      return;
+    }
+    this.rafId = requestAnimationFrame(() => this.#animate());
 
     if (Math.abs(this.camera.position.z - this.targetCamZ) > 0.005) {
       this.camera.position.z += (this.targetCamZ - this.camera.position.z) * 0.14;
