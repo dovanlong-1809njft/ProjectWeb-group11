@@ -1,4 +1,5 @@
 import { DECOR_OBJECTS, LANDSCAPES } from "./decorCatalog.js";
+import { PET_CATALOG } from "./petCatalog.js";
 
 const PERIOD_META = {
   day: { icon: "☀", label: "Ban ngày" },
@@ -42,10 +43,15 @@ export class GameUI {
       toggleDarkTheme: document.getElementById("toggle-dark-theme"),
       toggleSkyByTime: document.getElementById("toggle-sky-by-time"),
       topbarUsername: document.getElementById("topbar-username"),
+      topbarRoleBadge: document.getElementById("topbar-role-badge"),
       accountUsername: document.getElementById("account-username"),
+      accountRoleBadge: document.getElementById("account-role-badge"),
+      adminPanel: document.getElementById("admin-panel"),
+      leaderboardList: document.getElementById("leaderboard-list"),
       hubRunnerHighScore: document.getElementById("hub-runner-highscore"),
       hubMemoryBestTime: document.getElementById("hub-memory-besttime"),
       hubCatcherHighScore: document.getElementById("hub-catcher-highscore"),
+      hubFlappyHighScore: document.getElementById("hub-flappy-highscore"),
       feedButton: document.getElementById("btn-feed"),
       feedLabel: document.querySelector("#btn-feed .action-label"),
     };
@@ -58,8 +64,12 @@ export class GameUI {
     this.el.toggleDarkTheme.checked = snapshot.uiTheme === "dark";
     this.el.toggleSkyByTime.checked = snapshot.skyByTime;
 
+    const isAdmin = snapshot.role === "admin";
     this.el.topbarUsername.textContent = snapshot.username;
     this.el.accountUsername.textContent = snapshot.username;
+    this.el.topbarRoleBadge?.classList.toggle("hidden", !isAdmin);
+    this.el.accountRoleBadge?.classList.toggle("hidden", !isAdmin);
+    this.el.adminPanel?.classList.toggle("hidden", !isAdmin);
     if (this.el.hubRunnerHighScore) {
       this.el.hubRunnerHighScore.textContent = String(snapshot.runnerHighScore || 0);
     }
@@ -68,6 +78,9 @@ export class GameUI {
     }
     if (this.el.hubCatcherHighScore) {
       this.el.hubCatcherHighScore.textContent = String(snapshot.catcherHighScore || 0);
+    }
+    if (this.el.hubFlappyHighScore) {
+      this.el.hubFlappyHighScore.textContent = String(snapshot.flappyHighScore || 0);
     }
 
     this.el.levelLabel.textContent = `Level ${snapshot.level}`;
@@ -138,6 +151,49 @@ export class GameUI {
     this.el[`bar${name}`].style.width = `${value}%`;
     this.el[`text${name}`].textContent = `${value} / 100`;
     this.el[`pct${name}`].textContent = `${value}%`;
+  }
+
+  renderLeaderboard(rows, gameCode) {
+    if (!this.el.leaderboardList) return;
+    if (!Array.isArray(rows) || rows.length === 0) {
+      const empty = document.createElement("p");
+      empty.className = "leaderboard-empty";
+      empty.textContent = "Chưa có kỷ lục nào cho trò chơi này. Hãy là người đầu tiên ghi danh!";
+      this.el.leaderboardList.replaceChildren(empty);
+      return;
+    }
+
+    const medals = ["🥇", "🥈", "🥉"];
+    const nodes = rows.map((row, idx) => {
+      const item = document.createElement("div");
+      item.className = idx < 3 ? "leaderboard-row is-top" : "leaderboard-row";
+
+      const rank = document.createElement("span");
+      rank.className = "leaderboard-rank";
+      rank.textContent = medals[idx] || `#${idx + 1}`;
+
+      const pet = PET_CATALOG[row.petType] || PET_CATALOG.cow;
+      const player = document.createElement("div");
+      player.className = "leaderboard-player";
+
+      const nameEl = document.createElement("strong");
+      nameEl.textContent = row.displayName || "Người chơi";
+
+      const subEl = document.createElement("small");
+      subEl.textContent = `${pet.emoji} ${pet.name} • ${row.playCount || 1} lượt chơi`;
+      player.append(nameEl, subEl);
+
+      const value = document.createElement("span");
+      value.className = "leaderboard-value";
+      value.textContent = gameCode === "memory"
+        ? `${row.bestTimeSec} giây`
+        : `${row.bestScore} điểm`;
+
+      item.append(rank, player, value);
+      return item;
+    });
+
+    this.el.leaderboardList.replaceChildren(...nodes);
   }
 
   spawnFloatingText(text) {

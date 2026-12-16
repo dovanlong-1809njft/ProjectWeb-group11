@@ -46,6 +46,7 @@ class LeaderboardController extends Controller
                 'runner' => $topByScore('runner'),
                 'catcher' => $topByScore('catcher'),
                 'memory' => $memoryTop,
+                'flappy' => $topByScore('flappy'),
             ],
         ]);
     }

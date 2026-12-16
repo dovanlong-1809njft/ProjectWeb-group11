@@ -21,7 +21,7 @@
 </head>
 <body>
   <div class="game-shell" id="game-shell">
-    <!-- THANH TRÊN: ĐỒNG HỒ GAME + CHỌN BỐI CẢNH + TÊN TÀI KHOẢN + CÀI ĐẶT -->
+    <!-- THANH TRÊN GỌN NHẸ: ĐỒNG HỒ GAME + TÊN TÀI KHOẢN + CÀI ĐẶT -->
     <header class="top-bar">
       <div class="time-widget">
         <div class="clock-display" title="24 phút thực tế = 24 giờ (1 ngày) trong game">
@@ -31,24 +31,13 @@
           <span id="clock-time" class="clock-time">08:00</span>
           <span id="clock-period-label" class="clock-period-tag">Ban ngày</span>
         </div>
-
-        <div class="period-controls" role="group" aria-label="Chế độ bối cảnh ngày đêm">
-          <button class="period-btn is-active" data-time-mode="auto">Mặc định</button>
-          <button class="period-btn" data-time-mode="day">Ban ngày</button>
-          <button class="period-btn" data-time-mode="sunset">Hoàng hôn</button>
-          <button class="period-btn" data-time-mode="night">Ban đêm</button>
-        </div>
       </div>
 
       <div class="top-right-group">
-        <a href="index.html" class="settings-btn" title="Về Trang chủ" style="text-decoration: none;">
-          <span class="settings-icon">🏠</span>
-          <span class="settings-label">TRANG CHỦ</span>
-        </a>
-
         <div class="account-pill" title="Tài khoản đang đăng nhập">
           <span class="account-pill-icon">👤</span>
           <span id="topbar-username" class="account-pill-name">Người chơi</span>
+          <span id="topbar-role-badge" class="role-badge hidden">ADMIN</span>
         </div>
 
         <button id="btn-settings" class="settings-btn" title="Cài đặt">
@@ -175,7 +164,12 @@
         <button class="modal-close" data-close="modal-play-hub" aria-label="Đóng cửa sổ chọn mini-game">✕</button>
       </div>
       <div class="modal-body">
-        <div class="minigame-grid">
+        <div id="hub-tabs" class="shop-tabs" role="group" aria-label="Mục chọn trong Play Hub">
+          <button type="button" class="shop-tab" data-hub-tab="games" aria-controls="hub-games-panel" aria-pressed="true">🎮 Mini-game</button>
+          <button type="button" class="shop-tab" data-hub-tab="leaderboard" aria-controls="hub-leaderboard-panel" aria-pressed="false">🏆 Bảng xếp hạng</button>
+        </div>
+
+        <div id="hub-games-panel" class="minigame-grid">
           <!-- Mini-game 1: 2.5D Endless Runner -->
           <div class="minigame-card is-ready">
             <div class="minigame-thumb">🏃</div>
@@ -221,6 +215,38 @@
               </div>
             </div>
             <button id="btn-launch-memory" class="launch-game-btn">Chơi ngay</button>
+          </div>
+
+          <!-- Mini-game 4: Thú Cưng Tập Bay -->
+          <div class="minigame-card is-ready">
+            <div class="minigame-thumb">✈️</div>
+            <div class="minigame-info">
+              <div class="minigame-title-row">
+                <strong>Thú Cưng Tập Bay</strong>
+                <span class="minigame-genre">Bay 2.5D</span>
+              </div>
+              <div class="minigame-meta">
+                <span>Kỷ lục: <strong id="hub-flappy-highscore">0</strong></span>
+              </div>
+            </div>
+            <button id="btn-launch-flappy" class="launch-game-btn">Chơi ngay</button>
+          </div>
+        </div>
+
+        <!-- Bảng xếp hạng Global Top 10 -->
+        <div id="hub-leaderboard-panel" class="leaderboard-panel" hidden>
+          <div class="leaderboard-toolbar">
+            <div id="leaderboard-game-tabs" class="shop-subtabs" role="group" aria-label="Chọn mini-game xếp hạng">
+              <button type="button" class="shop-subtab" data-lb-game="runner" aria-pressed="true">🏃 Vượt Rào</button>
+              <button type="button" class="shop-subtab" data-lb-game="catcher" aria-pressed="false">🌾 Hứng Cỏ</button>
+              <button type="button" class="shop-subtab" data-lb-game="memory" aria-pressed="false">🃏 Lật Thẻ</button>
+              <button type="button" class="shop-subtab" data-lb-game="flappy" aria-pressed="false">✈️ Tập Bay</button>
+            </div>
+            <button type="button" id="btn-refresh-leaderboard" class="lb-refresh-btn" title="Làm mới bảng xếp hạng">↻ Làm mới</button>
+          </div>
+
+          <div id="leaderboard-list" class="leaderboard-list" role="region" aria-live="polite">
+            <p class="leaderboard-empty">Bấm để tải bảng xếp hạng...</p>
           </div>
         </div>
       </div>
@@ -455,6 +481,86 @@
     </div>
   </div>
 
+  <!-- MODAL CHƠI MINI-GAME: THÚ CƯNG TẬP BAY -->
+  <div id="modal-farm-flappy" class="modal-backdrop runner-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="flappy-title" tabindex="-1">
+    <div class="modal-box runner-modal-box">
+      <div class="modal-header runner-header">
+        <div class="runner-title-wrap">
+          <h3 id="flappy-title">Thú Cưng Tập Bay</h3>
+          <span id="flappy-pet-tag" class="runner-pet-tag">Thú cưng • Cấp 1</span>
+        </div>
+        <button id="btn-exit-flappy" class="runner-exit-btn" data-dialog-exit>Thoát</button>
+      </div>
+
+      <div class="runner-hud">
+        <div class="runner-stat">Điểm: <strong id="flappy-score">0</strong></div>
+        <div class="runner-stat">Kỷ lục: <strong id="flappy-highscore">0</strong></div>
+        <div class="runner-stat">Xu nhặt: <strong id="flappy-coins">0</strong></div>
+        <div class="runner-controls-hint">Nhấn <strong>Space</strong> / <strong>↑</strong> hoặc bấm, chạm vào sân để vỗ cánh bay</div>
+      </div>
+
+      <!-- Khung sân bay 2.5D -->
+      <div id="flappy-stage" class="runner-stage" tabindex="-1">
+        <div id="flappy-canvas-container" class="runner-canvas-container"></div>
+
+        <!-- Lớp chờ bắt đầu -->
+        <div id="flappy-start-overlay" class="runner-overlay">
+          <div class="runner-overlay-card">
+            <h4>Sẵn sàng cất cánh!</h4>
+            <p>Đeo cánh máy bay gỗ, vỗ cánh vượt qua các cổng rào nông trại và ăn đồng xu vàng trên bầu trời.</p>
+            <p id="flappy-load-status" class="runner-load-status" role="status" hidden></p>
+            <button id="btn-flappy-start" class="launch-game-btn" disabled>Cất cánh ngay</button>
+          </div>
+        </div>
+
+        <!-- Lớp Tổng kết & Quy đổi thưởng -->
+        <div id="flappy-result-overlay" class="runner-overlay hidden">
+          <div class="runner-overlay-card result-card">
+            <div class="result-header-row">
+              <h4>TỔNG KẾT CHUYẾN BAY</h4>
+              <span id="flappy-new-record" class="new-record-badge hidden">KỶ LỤC MỚI!</span>
+            </div>
+
+            <div class="result-scores">
+              <div class="result-score-box">
+                <span>Điểm lượt này</span>
+                <strong id="flappy-result-score">0</strong>
+              </div>
+              <div class="result-score-box">
+                <span>Kỷ lục cao nhất</span>
+                <strong id="flappy-result-highscore">0</strong>
+              </div>
+            </div>
+
+            <div class="reward-list">
+              <div class="reward-item reward-xp">
+                <span>Kinh nghiệm</span>
+                <strong id="flappy-reward-xp">+0 XP</strong>
+              </div>
+              <div class="reward-item reward-coins">
+                <span>Xu thưởng</span>
+                <strong id="flappy-reward-coins">+0 Xu</strong>
+              </div>
+              <div class="reward-item reward-mood">
+                <span>Tinh thần</span>
+                <strong id="flappy-reward-mood">+0</strong>
+              </div>
+              <div class="reward-item reward-hunger">
+                <span>Tiêu hao Độ no</span>
+                <strong id="flappy-reward-hunger">-10</strong>
+              </div>
+            </div>
+
+            <div class="result-actions">
+              <button id="btn-flappy-replay" class="secondary-btn">Nhận thưởng & Bay lại</button>
+              <button id="btn-flappy-claim" class="launch-game-btn">Nhận thưởng & Về nông trại</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL CÀI ĐẶT -->
   <div id="modal-settings" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title" tabindex="-1">
     <div class="modal-box">
@@ -488,13 +594,52 @@
 
         <hr class="modal-divider" />
 
-        <!-- Tài khoản & Đăng xuất -->
+        <!-- Tài khoản, Trang chủ & Đăng xuất -->
         <div class="account-box">
           <div class="account-info">
-            <span class="account-label">Tài khoản đang đăng nhập</span>
+            <span class="account-label">
+              Tài khoản đang đăng nhập
+              <span id="account-role-badge" class="role-badge hidden">ADMIN</span>
+            </span>
             <strong id="account-username">Người chơi</strong>
           </div>
-          <button id="btn-logout" class="logout-btn">Đăng xuất</button>
+          <div class="account-actions">
+            <a href="index.html" class="secondary-btn home-link-btn">🏠 Trang chủ</a>
+            <button id="btn-logout" class="logout-btn">Đăng xuất</button>
+          </div>
+        </div>
+
+        <!-- Bảng điều khiển Admin (chỉ hiển thị với tài khoản role = admin) -->
+        <div id="admin-panel" class="admin-panel hidden">
+          <div class="admin-panel-title">🛠 Công cụ Quản trị viên (Admin)</div>
+
+          <div class="admin-block">
+            <span class="admin-block-label">Ép bối cảnh Ngày / Đêm</span>
+            <div class="period-controls" role="group" aria-label="Chế độ bối cảnh ngày đêm">
+              <button type="button" class="period-btn is-active" data-time-mode="auto">Mặc định</button>
+              <button type="button" class="period-btn" data-time-mode="day">Ban ngày</button>
+              <button type="button" class="period-btn" data-time-mode="sunset">Hoàng hôn</button>
+              <button type="button" class="period-btn" data-time-mode="night">Ban đêm</button>
+            </div>
+          </div>
+
+          <div class="admin-block">
+            <span class="admin-block-label">Đặt giờ nhanh</span>
+            <div class="admin-btn-row">
+              <button type="button" class="admin-tool-btn" data-admin-minutes="480">☀ 08:00</button>
+              <button type="button" class="admin-tool-btn" data-admin-minutes="1050">🌇 17:30</button>
+              <button type="button" class="admin-tool-btn" data-admin-minutes="1320">🌙 22:00</button>
+            </div>
+          </div>
+
+          <div class="admin-block">
+            <span class="admin-block-label">Tài nguyên & Chỉ số test</span>
+            <div class="admin-btn-row">
+              <button type="button" id="btn-admin-coins" class="admin-tool-btn">+200 Xu</button>
+              <button type="button" id="btn-admin-xp" class="admin-tool-btn">+500 XP</button>
+              <button type="button" id="btn-admin-reset" class="admin-tool-btn">Hồi đầy chỉ số</button>
+            </div>
+          </div>
         </div>
 
         <p class="setting-hint">
@@ -548,6 +693,7 @@
             <button type="button" class="shop-subtab" aria-controls="shop-landscapes" aria-pressed="true">Phong cảnh</button>
             <button type="button" class="shop-subtab" aria-controls="shop-objects" aria-pressed="false">Đồ vật</button>
           </div>
+          <p id="shop-decor-feedback" class="shop-feedback" role="alert" hidden></p>
           <div id="shop-landscapes" class="shop-scroll shop-choice-grid" role="group" aria-label="Phong cảnh"></div>
           <div id="shop-objects" class="shop-scroll shop-choice-grid shop-object-grid" role="group" aria-label="Đồ vật" hidden></div>
         </div>

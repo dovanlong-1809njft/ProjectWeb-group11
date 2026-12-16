@@ -5,6 +5,7 @@ import { ZoomController } from "./zoomControl.js";
 import { FarmRunnerGame } from "./farmRunner.js";
 import { FarmMemoryGame } from "./farmMemory.js";
 import { FarmCatcherGame } from "./farmCatcher.js";
+import { FarmFlappyGame } from "./farmFlappy.js";
 import { setupShopDecor } from "./shop.js";
 
 const state = new GameState();
@@ -173,9 +174,70 @@ if (!state.hasProfile()) {
     refreshAll();
   });
 
-  // Nút PLAY -> mở Cửa sổ Chọn Mini-game (Mini-game Hub)
+  // Nút PLAY -> mở Cửa sổ Chọn Mini-game & Bảng xếp hạng
+  let activeHubTab = "games";
+  let activeLbGame = "runner";
+  let cachedLeaderboard = null;
+
+  const hubTabButtons = document.querySelectorAll("#hub-tabs [data-hub-tab]");
+  const hubGamesPanel = document.getElementById("hub-games-panel");
+  const hubLeaderboardPanel = document.getElementById("hub-leaderboard-panel");
+  const lbSubButtons = document.querySelectorAll("#leaderboard-game-tabs [data-lb-game]");
+  const leaderboardListEl = document.getElementById("leaderboard-list");
+
+  async function loadLeaderboard(force = true) {
+    if (!force && cachedLeaderboard) {
+      ui.renderLeaderboard(cachedLeaderboard[activeLbGame] || [], activeLbGame);
+      return;
+    }
+
+    leaderboardListEl.innerHTML = `<p class="leaderboard-empty">Đang tải bảng xếp hạng...</p>`;
+    try {
+      await state.flushPendingSave();
+      const response = await fetch("/api/leaderboard", { credentials: "same-origin" });
+      const body = await response.json();
+      if (!response.ok || !body?.ok || !body.leaderboard) {
+        throw new Error("Load failed");
+      }
+      cachedLeaderboard = body.leaderboard;
+      ui.renderLeaderboard(cachedLeaderboard[activeLbGame] || [], activeLbGame);
+    } catch {
+      leaderboardListEl.innerHTML = `<p class="leaderboard-empty">Không tải được bảng xếp hạng từ máy chủ.</p>`;
+    }
+  }
+
+  function switchHubTab(tabName) {
+    activeHubTab = tabName;
+    const isGames = tabName === "games";
+    hubGamesPanel.hidden = !isGames;
+    hubLeaderboardPanel.hidden = isGames;
+    hubTabButtons.forEach((btn) => {
+      btn.setAttribute("aria-pressed", String(btn.dataset.hubTab === tabName));
+    });
+    if (!isGames) {
+      loadLeaderboard(true);
+    }
+  }
+
+  hubTabButtons.forEach((btn) => {
+    btn.addEventListener("click", () => switchHubTab(btn.dataset.hubTab));
+  });
+
+  lbSubButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeLbGame = btn.dataset.lbGame;
+      lbSubButtons.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+      loadLeaderboard(false);
+    });
+  });
+
+  document.getElementById("btn-refresh-leaderboard").addEventListener("click", () => {
+    loadLeaderboard(true);
+  });
+
   playButton.addEventListener("click", (event) => {
     refreshAll();
+    switchHubTab("games");
     ui.toggleModal(HUB_MODAL, true, event.currentTarget);
   });
 
@@ -418,15 +480,188 @@ if (!state.hasProfile()) {
   document.getElementById("btn-catcher-claim").addEventListener("click", leaveCatcherGame);
   document.getElementById("btn-exit-catcher").addEventListener("click", leaveCatcherGame);
 
-  // Nút SHOP
-  const updateShopDecor = setupShopDecor(state, () => {
+  // Mini-game 4: Thú Cưng Tập Bay (Flappy Bird 2.5D)
+  const FLAPPY_MODAL = "modal-farm-flappy";
+  let farmFlappy;
+  let flappyLoadId = 0;
+  let flappyReady = false;
+  let pendingFlappySummary = null;
+
+  const flappyScoreEl = document.getElementById("flappy-score");
+  const flappyHighScoreEl = document.getElementById("flappy-highscore");
+  const flappyCoinsEl = document.getElementById("flappy-coins");
+  const flappyPetTagEl = document.getElementById("flappy-pet-tag");
+  const flappyStartOverlay = document.getElementById("flappy-start-overlay");
+  const flappyResultOverlay = document.getElementById("flappy-result-overlay");
+  const flappyNewRecordEl = document.getElementById("flappy-new-record");
+  const flappyStage = document.getElementById("flappy-stage");
+  const flappyStartButton = document.getElementById("btn-flappy-start");
+  const flappyReplayButton = document.getElementById("btn-flappy-replay");
+  const flappyLoadStatus = document.getElementById("flappy-load-status");
+
+  const flappyCallbacks = {
+    onHudUpdate: ({ score, collectedCoins }) => {
+      flappyScoreEl.textContent = String(score);
+      flappyCoinsEl.textContent = String(collectedCoins);
+      const best = Math.max(score, state.getSnapshot().flappyHighScore);
+      flappyHighScoreEl.textContent = String(best);
+    },
+    onGameOver: ({ score, collectedCoins }) => {
+      const summary = state.previewFlappyReward({ score, collectedCoins });
+      pendingFlappySummary = summary;
+
+      document.getElementById("flappy-result-score").textContent = String(summary.score);
+      document.getElementById("flappy-result-highscore").textContent = String(summary.highScore);
+      document.getElementById("flappy-reward-xp").textContent = `+${summary.xpGain} XP`;
+      document.getElementById("flappy-reward-coins").textContent = `+${summary.coinsGain} Xu`;
+      document.getElementById("flappy-reward-mood").textContent = `+${summary.moodGain}`;
+      document.getElementById("flappy-reward-hunger").textContent = `-${summary.hungerCost}`;
+      flappyNewRecordEl.classList.toggle("hidden", !summary.isNewRecord);
+
+      flappyResultOverlay.classList.remove("hidden");
+      flappyReplayButton.focus({ preventScroll: true });
+    },
+  };
+
+  function setFlappyLoadStatus(message, buttonText, disabled) {
+    flappyLoadStatus.hidden = !message;
+    flappyLoadStatus.textContent = message;
+    flappyStartButton.textContent = buttonText;
+    flappyStartButton.disabled = disabled;
+  }
+
+  async function prepareFlappy(autoStart = false) {
+    const loadId = ++flappyLoadId;
+    flappyReady = false;
+    const snap = state.getSnapshot();
+    flappyPetTagEl.textContent = `${snap.petStageName} • Cấp ${snap.level}`;
+    flappyResultOverlay.classList.add("hidden");
+    flappyStartOverlay.classList.remove("hidden");
+    setFlappyLoadStatus("Đang tải mô hình & gắn cánh bay…", "Cất cánh ngay", true);
+    if (autoStart) flappyStage.focus({ preventScroll: true });
+
+    if (!farmFlappy) {
+      try {
+        farmFlappy = new FarmFlappyGame(document.getElementById("flappy-canvas-container"), flappyCallbacks);
+      } catch {
+        setFlappyLoadStatus("Trình duyệt không mở được WebGL cho mini-game.", "Thử lại", false);
+        return;
+      }
+    }
+    if (!farmFlappy.isMounted) farmFlappy.open();
+
+    try {
+      const loaded = await farmFlappy.loadPet(snap.petType, snap.petStage);
+      if (loadId !== flappyLoadId || !loaded) return;
+    } catch {
+      if (loadId === flappyLoadId) {
+        setFlappyLoadStatus("Không tải được mô hình thú cưng. Hãy bấm Thử lại.", "Thử lại", false);
+      }
+      return;
+    }
+
+    flappyReady = true;
+    setFlappyLoadStatus("", "Cất cánh ngay", false);
+    if (autoStart) startFlappy();
+  }
+
+  function claimPendingFlappyReward() {
+    if (!pendingFlappySummary) return null;
+    const summary = pendingFlappySummary;
+    pendingFlappySummary = null;
+    const res = state.applyFlappyReward(summary);
     refreshAll();
-    ui.toggleModal("modal-shop", false);
+    return res;
+  }
+
+  function closeFlappy() {
+    flappyLoadId += 1;
+    flappyReady = false;
+    farmFlappy?.close();
+    ui.toggleModal(FLAPPY_MODAL, false);
+  }
+
+  function startFlappy() {
+    const check = state.canPlayMinigame();
+    if (!check.ok) {
+      closeFlappy();
+      ui.spawnFloatingText(check.message);
+      return;
+    }
+    if (!flappyReady || !farmFlappy.startRun()) return;
+    flappyStartOverlay.classList.add("hidden");
+    flappyStage.focus({ preventScroll: true });
+  }
+
+  function leaveFlappy() {
+    const res = claimPendingFlappyReward();
+    closeFlappy();
+    if (res) {
+      ui.spawnFloatingText(res.fxText);
+      scene3d?.triggerBounce(res.evolved ? 1.5 : 1.25);
+    }
+  }
+
+  document.getElementById("btn-launch-flappy").addEventListener("click", () => {
+    const check = state.canPlayMinigame();
+    ui.toggleModal(HUB_MODAL, false);
+    if (!check.ok) {
+      ui.spawnFloatingText(check.message);
+      return;
+    }
+
+    flappyHighScoreEl.textContent = String(state.getSnapshot().flappyHighScore);
+    flappyScoreEl.textContent = "0";
+    flappyCoinsEl.textContent = "0";
+    ui.toggleModal(FLAPPY_MODAL, true, playButton);
+    prepareFlappy();
   });
+
+  flappyStartButton.addEventListener("click", () => {
+    if (flappyStartOverlay.classList.contains("hidden")) return;
+    if (flappyReady) startFlappy();
+    else prepareFlappy();
+  });
+
+  flappyReplayButton.addEventListener("click", () => {
+    if (!claimPendingFlappyReward()) return;
+    const check = state.canPlayMinigame();
+    if (!check.ok) {
+      closeFlappy();
+      ui.spawnFloatingText(check.message);
+      return;
+    }
+    prepareFlappy(true);
+  });
+
+  document.getElementById("btn-flappy-claim").addEventListener("click", leaveFlappy);
+  document.getElementById("btn-exit-flappy").addEventListener("click", leaveFlappy);
+
+  // Nút SHOP
   const shopFeedback = document.getElementById("shop-feedback");
+  const shopDecorFeedback = document.getElementById("shop-decor-feedback");
+  const updateShopDecor = setupShopDecor(state, {
+    onSuccess: (res) => {
+      shopDecorFeedback.hidden = true;
+      shopDecorFeedback.textContent = "";
+      refreshAll();
+      if (res.unlocked && res.chargedCoins > 0) {
+        ui.spawnFloatingText(`Đã mở khóa! -${res.chargedCoins} Xu`);
+      }
+      ui.toggleModal("modal-shop", false);
+    },
+    onError: (message) => {
+      shopDecorFeedback.hidden = false;
+      shopDecorFeedback.textContent = message;
+      shopDecorFeedback.scrollIntoView({ block: "nearest" });
+    },
+  });
+
   document.getElementById("btn-shop").addEventListener("click", (event) => {
     shopFeedback.hidden = true;
     shopFeedback.textContent = "";
+    shopDecorFeedback.hidden = true;
+    shopDecorFeedback.textContent = "";
     updateShopDecor();
     ui.toggleModal("modal-shop", true, event.currentTarget);
   });
@@ -447,12 +682,53 @@ if (!state.hasProfile()) {
     });
   });
 
-  // Chọn buổi ngày/đêm ngoài giao diện
+  // Công cụ Admin trong Cài đặt (chỉ hoạt động khi account.role === 'admin')
   document.querySelectorAll(".period-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      state.setTimeMode(btn.dataset.timeMode);
+    btn.addEventListener("click", async () => {
+      const res = await state.adminSetTime({ timeMode: btn.dataset.timeMode });
+      if (!res.ok) {
+        ui.spawnFloatingText(res.message);
+        return;
+      }
       refreshAll();
     });
+  });
+
+  document.querySelectorAll("[data-admin-minutes]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const minutes = Number(btn.dataset.adminMinutes);
+      const res = await state.adminSetTime({ timeMode: "auto", gameMinutes: minutes });
+      if (!res.ok) {
+        ui.spawnFloatingText(res.message);
+        return;
+      }
+      refreshAll();
+    });
+  });
+
+  document.getElementById("btn-admin-coins").addEventListener("click", async () => {
+    const res = await state.adminGrant({ coins: 200 });
+    if (res.ok) {
+      refreshAll();
+      ui.spawnFloatingText("+200 Xu (Admin)");
+    }
+  });
+
+  document.getElementById("btn-admin-xp").addEventListener("click", async () => {
+    const res = await state.adminGrant({ xp: 500 });
+    if (res.ok) {
+      refreshAll();
+      ui.spawnFloatingText(res.evolved ? "NÂNG CẤP LEVEL 2!" : "+500 XP (Admin)");
+      if (res.evolved) scene3d?.triggerBounce(1.5);
+    }
+  });
+
+  document.getElementById("btn-admin-reset").addEventListener("click", async () => {
+    const res = await state.adminGrant({ resetStats: true });
+    if (res.ok) {
+      refreshAll();
+      ui.spawnFloatingText("Đã hồi đầy chỉ số!");
+    }
   });
 
   // Cài đặt & Đăng xuất

@@ -13,11 +13,11 @@ function connectCategories(id) {
   }
 }
 
-function createChoices(containerId, catalog, selectedText, apply) {
+function createChoices(containerId, catalog, onSelect) {
   const container = document.getElementById(containerId);
-  const buttons = new Map();
+  const items = new Map();
 
-  for (const [id, { name, image }] of Object.entries(catalog)) {
+  for (const [id, entry] of Object.entries(catalog)) {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "shop-choice";
@@ -28,44 +28,65 @@ function createChoices(containerId, catalog, selectedText, apply) {
     thumbnail.className = "shop-choice-image";
     thumbnail.alt = "";
     thumbnail.loading = "lazy";
-    thumbnail.src = image;
+    thumbnail.src = entry.image;
 
     const caption = document.createElement("span");
     caption.className = "shop-choice-caption";
-    caption.textContent = name;
+    caption.textContent = entry.name;
 
     const status = document.createElement("small");
     status.className = "shop-choice-status";
-    status.textContent = selectedText;
     caption.appendChild(status);
 
     button.append(thumbnail, caption);
-    button.addEventListener("click", () => apply(id));
+    button.addEventListener("click", () => onSelect(id));
     container.appendChild(button);
-    buttons.set(id, button);
+    items.set(id, { button, status, cost: entry.cost || 0 });
   }
 
-  return (selectedIds) => {
-    for (const [id, button] of buttons) {
-      button.setAttribute("aria-pressed", String(selectedIds.includes(id)));
+  return (selectedIds, unlockedIds, selectedLabel, isAdmin) => {
+    for (const [id, { button, status, cost }] of items) {
+      const isSelected = selectedIds.includes(id);
+      const isUnlocked = isAdmin || cost === 0 || unlockedIds.includes(id);
+
+      button.setAttribute("aria-pressed", String(isSelected));
+      button.classList.toggle("is-locked", !isUnlocked);
+
+      if (isSelected) {
+        status.textContent = selectedLabel;
+      } else if (isUnlocked) {
+        status.textContent = isAdmin && cost > 0 ? "Mở khóa (Admin)" : "Đã mở khóa";
+      } else {
+        status.textContent = `🔒 Mở khóa: ${cost} Xu`;
+      }
     }
   };
 }
 
-export function setupShopDecor(state, onChange) {
+export function setupShopDecor(state, { onSuccess, onError } = {}) {
   connectCategories("shop-categories");
   connectCategories("shop-decor-categories");
 
-  const updateLandscapes = createChoices("shop-landscapes", LANDSCAPES, "Đang dùng", (id) => {
-    if (state.setLandscape(id)) onChange();
+  const handleAction = async (promise) => {
+    const res = await promise;
+    if (!res?.ok) {
+      onError?.(res?.message || "Không thể cập nhật trang trí.");
+      return;
+    }
+    onSuccess?.(res);
+  };
+
+  const updateLandscapes = createChoices("shop-landscapes", LANDSCAPES, (id) => {
+    handleAction(state.selectLandscape(id));
   });
-  const updateObjects = createChoices("shop-objects", DECOR_OBJECTS, "Đã đặt · Bấm để gỡ", (id) => {
-    if (state.toggleDecorObject(id)) onChange();
+  const updateObjects = createChoices("shop-objects", DECOR_OBJECTS, (id) => {
+    handleAction(state.selectDecorObject(id));
   });
 
   return () => {
-    const { landscape, decorObjects } = state.getSnapshot();
-    updateLandscapes([landscape]);
-    updateObjects(decorObjects);
+    const { landscape, decorObjects, unlockedLandscapes, unlockedDecors, role } = state.getSnapshot();
+    const isAdmin = role === "admin";
+    updateLandscapes([landscape], unlockedLandscapes, "Đang dùng", isAdmin);
+    updateObjects(decorObjects, unlockedDecors, "Đã đặt · Bấm để gỡ", isAdmin);
   };
 }
