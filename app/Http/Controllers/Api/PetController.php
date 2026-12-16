@@ -7,6 +7,8 @@ use App\Models\MinigameRecord;
 use App\Models\PetDecor;
 use App\Models\User;
 use App\Models\UserPet;
+use App\Models\UserUnlock;
+use App\Support\DecorCatalog;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -16,8 +18,6 @@ class PetController extends Controller
 {
     private const VALID_PETS = ['cow', 'dog', 'cat'];
     private const VALID_TIME_MODES = ['auto', 'day', 'sunset', 'night'];
-    private const VALID_LANDSCAPES = ['meadow', 'garden', 'snowfield', 'barn', 'airport', 'seaside'];
-    private const VALID_DECORS = ['flowers', 'lantern'];
 
     public function selectPet(Request $request): JsonResponse
     {
@@ -55,7 +55,7 @@ class PetController extends Controller
 
             return [
                 'account' => $user->toAccountArray(),
-                'progress' => $pet->toProgressArray((string) $user->ui_theme),
+                'progress' => $pet->toProgressArray((string) $user->ui_theme, $user),
             ];
         });
 
@@ -83,7 +83,7 @@ class PetController extends Controller
         return response()->json([
             'ok' => true,
             'account' => $user->toAccountArray(),
-            'progress' => $pet->toProgressArray((string) $user->ui_theme),
+            'progress' => $pet->toProgressArray((string) $user->ui_theme, $user),
         ]);
     }
 
@@ -101,7 +101,46 @@ class PetController extends Controller
             return response()->json(['ok' => false, 'message' => 'Loài thú cưng không hợp lệ.'], 400);
         }
 
-        $progress = DB::transaction(function () use ($user, $petType, $body) {
+        $isAdmin = $user->isAdmin();
+
+        // Chặn user thường tự ý ép chế độ ngày/đêm qua API
+        if (!$isAdmin && isset($body['timeMode']) && $body['timeMode'] !== 'auto') {
+            return response()->json([
+                'ok' => false,
+                'message' => 'Chỉ tài khoản Admin mới được điều chỉnh chế độ ngày/đêm.',
+            ], 403);
+        }
+
+        // Chặn user thường đổi sang phong cảnh chưa mở khóa
+        if (!$isAdmin && isset($body['landscape'])) {
+            $landscape = (string) $body['landscape'];
+            if (!in_array($landscape, DecorCatalog::landscapeCodes(), true)) {
+                return response()->json(['ok' => false, 'message' => 'Phong cảnh không hợp lệ.'], 400);
+            }
+            if (!UserUnlock::hasUnlock($user->id, 'landscape', $landscape)) {
+                return response()->json([
+                    'ok' => false,
+                    'message' => 'Bạn chưa mở khóa phong cảnh này!',
+                ], 403);
+            }
+        }
+
+        // Chặn user thường đặt đồ trang trí chưa mở khóa
+        if (!$isAdmin && isset($body['decorObjects']) && is_array($body['decorObjects'])) {
+            foreach ($body['decorObjects'] as $code) {
+                if (!is_string($code) || !in_array($code, DecorCatalog::decorCodes(), true)) {
+                    continue;
+                }
+                if (!UserUnlock::hasUnlock($user->id, 'decor', $code)) {
+                    return response()->json([
+                        'ok' => false,
+                        'message' => 'Bạn chưa mở khóa đồ trang trí này!',
+                    ], 403);
+                }
+            }
+        }
+
+        $progress = DB::transaction(function () use ($user, $petType, $body, $isAdmin) {
             if (isset($body['uiTheme']) && in_array($body['uiTheme'], ['light', 'dark'], true)) {
                 $user->ui_theme = $body['uiTheme'];
                 $user->save();
@@ -131,13 +170,13 @@ class PetController extends Controller
                 }
             }
 
-            if (isset($body['timeMode']) && in_array($body['timeMode'], self::VALID_TIME_MODES, true)) {
+            if ($isAdmin && isset($body['timeMode']) && in_array($body['timeMode'], self::VALID_TIME_MODES, true)) {
                 $pet->time_mode = $body['timeMode'];
             }
             if (array_key_exists('skyByTime', $body)) {
                 $pet->sky_by_time = (bool) $body['skyByTime'];
             }
-            if (isset($body['landscape']) && in_array($body['landscape'], self::VALID_LANDSCAPES, true)) {
+            if (isset($body['landscape']) && in_array($body['landscape'], DecorCatalog::landscapeCodes(), true)) {
                 $pet->landscape = $body['landscape'];
             }
 
@@ -147,7 +186,7 @@ class PetController extends Controller
             if (isset($body['decorObjects']) && is_array($body['decorObjects'])) {
                 $cleanDecors = array_values(array_unique(array_filter(
                     $body['decorObjects'],
-                    static fn ($item) => is_string($item) && in_array($item, self::VALID_DECORS, true)
+                    static fn ($item) => is_string($item) && in_array($item, DecorCatalog::decorCodes(), true)
                 )));
 
                 PetDecor::where('pet_id', $pet->id)->delete();
@@ -198,7 +237,7 @@ class PetController extends Controller
                 }
             }
 
-            return $pet->fresh()->toProgressArray((string) $user->ui_theme);
+            return $pet->fresh()->toProgressArray((string) $user->ui_theme, $user);
         });
 
         return response()->json([

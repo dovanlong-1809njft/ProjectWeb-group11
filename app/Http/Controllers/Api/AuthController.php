@@ -54,6 +54,7 @@ class AuthController extends Controller
             'display_name' => $displayName,
             'email' => $email,
             'password_hash' => Hash::make($password),
+            'role' => 'user',
             'ui_theme' => 'light',
         ]);
 

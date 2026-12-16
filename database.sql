@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS users (
   display_name VARCHAR(20) NOT NULL,
   email VARCHAR(120) NOT NULL UNIQUE,
   password_hash VARCHAR(255) NOT NULL,
+  role ENUM('user', 'admin') NOT NULL DEFAULT 'user',
   active_pet_type ENUM('cow', 'dog', 'cat') NULL,
   ui_theme ENUM('light', 'dark') NOT NULL DEFAULT 'light',
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -98,6 +99,29 @@ CREATE TABLE IF NOT EXISTS minigame_records (
   CONSTRAINT chk_memory_time CHECK (best_time_sec IS NULL OR best_time_sec BETWEEN 1 AND 60),
   INDEX idx_leaderboard (game_code, best_score DESC, best_time_sec ASC)
 ) ENGINE=InnoDB;
+
+-- 7. Phong cảnh & đồ trang trí user đã mua mở khóa
+CREATE TABLE IF NOT EXISTS user_unlocks (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id INT UNSIGNED NOT NULL,
+  item_type ENUM('landscape', 'decor') NOT NULL,
+  item_code VARCHAR(30) NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_user_unlock (user_id, item_type, item_code),
+  CONSTRAINT fk_unlocks_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- Tài khoản Admin mặc định (Email: admin@farm.vn / Mật khẩu: admin123)
+INSERT INTO users (display_name, email, password_hash, role, active_pet_type)
+VALUES (
+  'Admin',
+  'admin@farm.vn',
+  '$2y$12$rpjM9TaXQAwfvUzza9YYq.X0BYMmqdTJsgBZdFOBWcB3GzM.5oxwm',
+  'admin',
+  'cow'
+)
+ON DUPLICATE KEY UPDATE
+  role = 'admin';
 
 -- Dữ liệu mặc định cho bảng shop_items (khớp với gameState.js)
 INSERT INTO shop_items (item_code, name, cost_coins, hunger_delta, health_delta, mood_delta, xp_gain)

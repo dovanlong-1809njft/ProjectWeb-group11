@@ -1,15 +1,17 @@
 <?php
 
+use App\Http\Controllers\Api\AdminController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\LeaderboardController;
 use App\Http\Controllers\Api\PetController;
 use App\Http\Controllers\Api\ShopController;
+use App\Http\Middleware\EnsureAdmin;
 use Illuminate\Support\Facades\Route;
 
 // Trang chủ Landing Page (giữ nguyên toàn bộ Frontend tĩnh trong public/)
 Route::get('/', static fn () => response()->file(public_path('index.html')));
 
-// API Backend Laravel (Session + Eloquent ORM kết nối MySQL 6 bảng)
+// API Backend Laravel (Session + Eloquent ORM kết nối MySQL 7 bảng)
 Route::prefix('api')->group(function () {
     Route::post('/register', [AuthController::class, 'register']);
     Route::post('/login', [AuthController::class, 'login']);
@@ -21,5 +23,13 @@ Route::prefix('api')->group(function () {
     Route::post('/progress', [PetController::class, 'saveProgress']);
 
     Route::post('/shop/buy', [ShopController::class, 'buy']);
+    Route::post('/shop/unlock', [ShopController::class, 'unlock']);
     Route::get('/leaderboard', [LeaderboardController::class, 'index']);
+
+    // Khu vực quản trị dành riêng cho Admin
+    Route::prefix('admin')->middleware(EnsureAdmin::class)->group(function () {
+        Route::post('/time', [AdminController::class, 'setTime']);
+        Route::post('/grant', [AdminController::class, 'grant']);
+        Route::get('/users', [AdminController::class, 'users']);
+    });
 });

@@ -38,6 +38,7 @@ function saveAuthSession(account) {
       id: account.id ?? null,
       email: account.email,
       displayName: account.displayName,
+      role: account.role === "admin" ? "admin" : "user",
       petType: account.petType ?? null,
       uiTheme: account.uiTheme ?? "light",
       loggedInAt: Date.now(),

@@ -173,9 +173,70 @@ if (!state.hasProfile()) {
     refreshAll();
   });
 
-  // Nút PLAY -> mở Cửa sổ Chọn Mini-game (Mini-game Hub)
+  // Nút PLAY -> mở Cửa sổ Chọn Mini-game & Bảng xếp hạng
+  let activeHubTab = "games";
+  let activeLbGame = "runner";
+  let cachedLeaderboard = null;
+
+  const hubTabButtons = document.querySelectorAll("#hub-tabs [data-hub-tab]");
+  const hubGamesPanel = document.getElementById("hub-games-panel");
+  const hubLeaderboardPanel = document.getElementById("hub-leaderboard-panel");
+  const lbSubButtons = document.querySelectorAll("#leaderboard-game-tabs [data-lb-game]");
+  const leaderboardListEl = document.getElementById("leaderboard-list");
+
+  async function loadLeaderboard(force = true) {
+    if (!force && cachedLeaderboard) {
+      ui.renderLeaderboard(cachedLeaderboard[activeLbGame] || [], activeLbGame);
+      return;
+    }
+
+    leaderboardListEl.innerHTML = `<p class="leaderboard-empty">Đang tải bảng xếp hạng...</p>`;
+    try {
+      await state.flushPendingSave();
+      const response = await fetch("/api/leaderboard", { credentials: "same-origin" });
+      const body = await response.json();
+      if (!response.ok || !body?.ok || !body.leaderboard) {
+        throw new Error("Load failed");
+      }
+      cachedLeaderboard = body.leaderboard;
+      ui.renderLeaderboard(cachedLeaderboard[activeLbGame] || [], activeLbGame);
+    } catch {
+      leaderboardListEl.innerHTML = `<p class="leaderboard-empty">Không tải được bảng xếp hạng từ máy chủ.</p>`;
+    }
+  }
+
+  function switchHubTab(tabName) {
+    activeHubTab = tabName;
+    const isGames = tabName === "games";
+    hubGamesPanel.hidden = !isGames;
+    hubLeaderboardPanel.hidden = isGames;
+    hubTabButtons.forEach((btn) => {
+      btn.setAttribute("aria-pressed", String(btn.dataset.hubTab === tabName));
+    });
+    if (!isGames) {
+      loadLeaderboard(true);
+    }
+  }
+
+  hubTabButtons.forEach((btn) => {
+    btn.addEventListener("click", () => switchHubTab(btn.dataset.hubTab));
+  });
+
+  lbSubButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeLbGame = btn.dataset.lbGame;
+      lbSubButtons.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+      loadLeaderboard(false);
+    });
+  });
+
+  document.getElementById("btn-refresh-leaderboard").addEventListener("click", () => {
+    loadLeaderboard(true);
+  });
+
   playButton.addEventListener("click", (event) => {
     refreshAll();
+    switchHubTab("games");
     ui.toggleModal(HUB_MODAL, true, event.currentTarget);
   });
 
@@ -419,14 +480,30 @@ if (!state.hasProfile()) {
   document.getElementById("btn-exit-catcher").addEventListener("click", leaveCatcherGame);
 
   // Nút SHOP
-  const updateShopDecor = setupShopDecor(state, () => {
-    refreshAll();
-    ui.toggleModal("modal-shop", false);
-  });
   const shopFeedback = document.getElementById("shop-feedback");
+  const shopDecorFeedback = document.getElementById("shop-decor-feedback");
+  const updateShopDecor = setupShopDecor(state, {
+    onSuccess: (res) => {
+      shopDecorFeedback.hidden = true;
+      shopDecorFeedback.textContent = "";
+      refreshAll();
+      if (res.unlocked && res.chargedCoins > 0) {
+        ui.spawnFloatingText(`Đã mở khóa! -${res.chargedCoins} Xu`);
+      }
+      ui.toggleModal("modal-shop", false);
+    },
+    onError: (message) => {
+      shopDecorFeedback.hidden = false;
+      shopDecorFeedback.textContent = message;
+      shopDecorFeedback.scrollIntoView({ block: "nearest" });
+    },
+  });
+
   document.getElementById("btn-shop").addEventListener("click", (event) => {
     shopFeedback.hidden = true;
     shopFeedback.textContent = "";
+    shopDecorFeedback.hidden = true;
+    shopDecorFeedback.textContent = "";
     updateShopDecor();
     ui.toggleModal("modal-shop", true, event.currentTarget);
   });
@@ -447,12 +524,53 @@ if (!state.hasProfile()) {
     });
   });
 
-  // Chọn buổi ngày/đêm ngoài giao diện
+  // Công cụ Admin trong Cài đặt (chỉ hoạt động khi account.role === 'admin')
   document.querySelectorAll(".period-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      state.setTimeMode(btn.dataset.timeMode);
+    btn.addEventListener("click", async () => {
+      const res = await state.adminSetTime({ timeMode: btn.dataset.timeMode });
+      if (!res.ok) {
+        ui.spawnFloatingText(res.message);
+        return;
+      }
       refreshAll();
     });
+  });
+
+  document.querySelectorAll("[data-admin-minutes]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const minutes = Number(btn.dataset.adminMinutes);
+      const res = await state.adminSetTime({ timeMode: "auto", gameMinutes: minutes });
+      if (!res.ok) {
+        ui.spawnFloatingText(res.message);
+        return;
+      }
+      refreshAll();
+    });
+  });
+
+  document.getElementById("btn-admin-coins").addEventListener("click", async () => {
+    const res = await state.adminGrant({ coins: 200 });
+    if (res.ok) {
+      refreshAll();
+      ui.spawnFloatingText("+200 Xu (Admin)");
+    }
+  });
+
+  document.getElementById("btn-admin-xp").addEventListener("click", async () => {
+    const res = await state.adminGrant({ xp: 500 });
+    if (res.ok) {
+      refreshAll();
+      ui.spawnFloatingText(res.evolved ? "NÂNG CẤP LEVEL 2!" : "+500 XP (Admin)");
+      if (res.evolved) scene3d?.triggerBounce(1.5);
+    }
+  });
+
+  document.getElementById("btn-admin-reset").addEventListener("click", async () => {
+    const res = await state.adminGrant({ resetStats: true });
+    if (res.ok) {
+      refreshAll();
+      ui.spawnFloatingText("Đã hồi đầy chỉ số!");
+    }
   });
 
   // Cài đặt & Đăng xuất

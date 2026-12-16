@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\DecorCatalog;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -57,10 +58,25 @@ class UserPet extends Model
         return $this->hasMany(ShopTransaction::class, 'pet_id');
     }
 
-    public function toProgressArray(string $uiTheme = 'light'): array
+    public function toProgressArray(string $uiTheme = 'light', ?User $owner = null): array
     {
+        $owner ??= $this->user;
         $decorObjects = $this->decors()->pluck('decor_code')->values()->all();
         $records = $this->records()->get()->keyBy('game_code');
+
+        if ($owner && $owner->isAdmin()) {
+            $unlockedLandscapes = DecorCatalog::landscapeCodes();
+            $unlockedDecors = DecorCatalog::decorCodes();
+        } else {
+            $unlocks = UserUnlock::where('user_id', $this->user_id)->get();
+            $unlockedLandscapes = array_values(array_unique([
+                'meadow',
+                ...$unlocks->where('item_type', 'landscape')->pluck('item_code')->all(),
+            ]));
+            $unlockedDecors = array_values(array_unique(
+                $unlocks->where('item_type', 'decor')->pluck('item_code')->all()
+            ));
+        }
 
         return [
             'petType' => (string) $this->pet_type,
@@ -74,10 +90,12 @@ class UserPet extends Model
             'lastFeedAt' => (int) $this->last_feed_at,
             'gameDay' => (int) $this->game_day,
             'gameMinutes' => (int) $this->game_minutes,
-            'timeMode' => (string) $this->time_mode,
+            'timeMode' => ($owner && !$owner->isAdmin()) ? 'auto' : (string) $this->time_mode,
             'skyByTime' => (bool) $this->sky_by_time,
             'landscape' => (string) $this->landscape,
             'decorObjects' => $decorObjects,
+            'unlockedLandscapes' => $unlockedLandscapes,
+            'unlockedDecors' => $unlockedDecors,
             'runnerHighScore' => (int) ($records->get('runner')?->best_score ?? 0),
             'catcherHighScore' => (int) ($records->get('catcher')?->best_score ?? 0),
             'memoryBestTime' => (int) ($records->get('memory')?->best_time_sec ?? 0),

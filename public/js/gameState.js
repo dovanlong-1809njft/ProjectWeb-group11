@@ -1,5 +1,5 @@
 import { PET_CATALOG, STORAGE_KEYS } from "./petCatalog.js";
-import { logoutAccount } from "./authStorage.js";
+import { loadAuthSession, logoutAccount } from "./authStorage.js";
 import { loadPlayerProfile, loadPlayerProgress, savePlayerProgress } from "./playerStorage.js";
 import { DECOR_OBJECTS, LANDSCAPES } from "./decorCatalog.js";
 
@@ -26,6 +26,8 @@ export class GameState {
   constructor() {
     this.profile = loadPlayerProfile();
     this.serverSyncEnabled = false;
+    this.pendingSavePromise = Promise.resolve();
+    const authSession = loadAuthSession();
     const saved = loadPlayerProgress(this.profile);
     const fromSave = (key, fallback, min = 0, max = Number.MAX_SAFE_INTEGER) =>
       Number.isSafeInteger(saved[key]) ? clamp(saved[key], min, max) : fallback;
@@ -33,6 +35,7 @@ export class GameState {
 
     this.data = {
       username: this.profile?.username || "Người chơi",
+      role: authSession?.role === "admin" ? "admin" : "user",
       petType: this.profile?.petType || "cow",
       level: fromSave("level", 1, 1),
       xp: fromSave("xp", Math.min(120, xpToNext - 1), 0, xpToNext - 1),
@@ -54,6 +57,12 @@ export class GameState {
       skyByTime: saved.skyByTime !== false,
       decorObjects: Array.isArray(saved.decorObjects)
         ? [...new Set(saved.decorObjects.filter((id) => typeof id === "string" && Object.hasOwn(DECOR_OBJECTS, id)))]
+        : [],
+      unlockedLandscapes: Array.isArray(saved.unlockedLandscapes)
+        ? [...new Set(["meadow", ...saved.unlockedLandscapes.filter((id) => Object.hasOwn(LANDSCAPES, id))])]
+        : ["meadow"],
+      unlockedDecors: Array.isArray(saved.unlockedDecors)
+        ? [...new Set(saved.unlockedDecors.filter((id) => Object.hasOwn(DECOR_OBJECTS, id)))]
         : [],
       uiTheme: localStorage.getItem(STORAGE_KEYS.THEME) === "dark" ? "dark" : "light",
     };
@@ -82,7 +91,7 @@ export class GameState {
     for (const field of fields) payload[field] = this.data[field];
     if (extra.recordGame) payload.recordGame = extra.recordGame;
 
-    fetch("/api/progress", {
+    const req = fetch("/api/progress", {
       method: "POST",
       credentials: "same-origin",
       keepalive: true,
@@ -91,6 +100,77 @@ export class GameState {
     }).catch(() => {
       // Ignore transient network errors; local cache stays intact.
     });
+    this.pendingSavePromise = req;
+  }
+
+  async flushPendingSave() {
+    await this.pendingSavePromise;
+  }
+
+  #applyServerProgress(p, account = null) {
+    if (account?.displayName) {
+      this.data.username = account.displayName;
+    }
+    if (account?.role === "admin" || account?.role === "user") {
+      this.data.role = account.role;
+    }
+
+    const toInt = (val, fallback, min = 0, max = Number.MAX_SAFE_INTEGER) =>
+      Number.isSafeInteger(val) ? clamp(val, min, max) : fallback;
+
+    const xpToNext = toInt(p.xpToNext, this.data.xpToNext, 1);
+    this.data.level = toInt(p.level, this.data.level, 1);
+    this.data.xpToNext = xpToNext;
+    this.data.xp = toInt(p.xp, this.data.xp, 0, xpToNext - 1);
+    this.data.health = toInt(p.health, this.data.health, 0, 100);
+    this.data.hunger = toInt(p.hunger, this.data.hunger, 0, 100);
+    this.data.mood = toInt(p.mood, this.data.mood, 0, 100);
+    this.data.coins = toInt(p.coins, this.data.coins, 0);
+    this.data.lastFeedAt = toInt(p.lastFeedAt, this.data.lastFeedAt, 0);
+    this.data.gameDay = toInt(p.gameDay, this.data.gameDay, 1);
+    this.data.gameMinutes = toInt(p.gameMinutes, this.data.gameMinutes, 0, MINUTES_PER_GAME_DAY - 1);
+    this.data.runnerHighScore = toInt(p.runnerHighScore, this.data.runnerHighScore, 0);
+    this.data.catcherHighScore = toInt(p.catcherHighScore, this.data.catcherHighScore, 0);
+    this.data.memoryBestTime = toInt(p.memoryBestTime, this.data.memoryBestTime, 0, 60);
+    if (TIME_MODES.includes(p.timeMode)) {
+      this.data.timeMode = this.isAdmin() ? p.timeMode : "auto";
+    }
+    if (typeof p.skyByTime === "boolean") this.data.skyByTime = p.skyByTime;
+    if (typeof p.landscape === "string" && Object.hasOwn(LANDSCAPES, p.landscape)) {
+      this.data.landscape = p.landscape;
+    }
+    if (Array.isArray(p.decorObjects)) {
+      this.data.decorObjects = [...new Set(p.decorObjects.filter((id) => Object.hasOwn(DECOR_OBJECTS, id)))];
+    }
+    if (Array.isArray(p.unlockedLandscapes)) {
+      this.data.unlockedLandscapes = [
+        ...new Set(["meadow", ...p.unlockedLandscapes.filter((id) => Object.hasOwn(LANDSCAPES, id))]),
+      ];
+    }
+    if (Array.isArray(p.unlockedDecors)) {
+      this.data.unlockedDecors = [
+        ...new Set(p.unlockedDecors.filter((id) => Object.hasOwn(DECOR_OBJECTS, id))),
+      ];
+    }
+    if (p.uiTheme === "dark" || p.uiTheme === "light") {
+      this.data.uiTheme = p.uiTheme;
+      localStorage.setItem(STORAGE_KEYS.THEME, this.data.uiTheme);
+    }
+
+    this.#saveProgress(
+      [
+        ...PLAYER_STATS,
+        "gameDay",
+        "gameMinutes",
+        "timeMode",
+        "skyByTime",
+        "landscape",
+        "decorObjects",
+        "unlockedLandscapes",
+        "unlockedDecors",
+      ],
+      { skipServer: true }
+    );
   }
 
   async syncFromServer() {
@@ -103,50 +183,24 @@ export class GameState {
       const body = await response.json();
       if (!body?.ok || !body.progress) return false;
 
-      const p = body.progress;
       this.serverSyncEnabled = true;
-      if (body.account?.displayName) {
-        this.data.username = body.account.displayName;
-      }
-
-      const toInt = (val, fallback, min = 0, max = Number.MAX_SAFE_INTEGER) =>
-        Number.isSafeInteger(val) ? clamp(val, min, max) : fallback;
-
-      const xpToNext = toInt(p.xpToNext, this.data.xpToNext, 1);
-      this.data.level = toInt(p.level, this.data.level, 1);
-      this.data.xpToNext = xpToNext;
-      this.data.xp = toInt(p.xp, this.data.xp, 0, xpToNext - 1);
-      this.data.health = toInt(p.health, this.data.health, 0, 100);
-      this.data.hunger = toInt(p.hunger, this.data.hunger, 0, 100);
-      this.data.mood = toInt(p.mood, this.data.mood, 0, 100);
-      this.data.coins = toInt(p.coins, this.data.coins, 0);
-      this.data.lastFeedAt = toInt(p.lastFeedAt, this.data.lastFeedAt, 0);
-      this.data.gameDay = toInt(p.gameDay, this.data.gameDay, 1);
-      this.data.gameMinutes = toInt(p.gameMinutes, this.data.gameMinutes, 0, MINUTES_PER_GAME_DAY - 1);
-      this.data.runnerHighScore = toInt(p.runnerHighScore, this.data.runnerHighScore, 0);
-      this.data.catcherHighScore = toInt(p.catcherHighScore, this.data.catcherHighScore, 0);
-      this.data.memoryBestTime = toInt(p.memoryBestTime, this.data.memoryBestTime, 0, 60);
-      if (TIME_MODES.includes(p.timeMode)) this.data.timeMode = p.timeMode;
-      if (typeof p.skyByTime === "boolean") this.data.skyByTime = p.skyByTime;
-      if (typeof p.landscape === "string" && Object.hasOwn(LANDSCAPES, p.landscape)) {
-        this.data.landscape = p.landscape;
-      }
-      if (Array.isArray(p.decorObjects)) {
-        this.data.decorObjects = [...new Set(p.decorObjects.filter((id) => Object.hasOwn(DECOR_OBJECTS, id)))];
-      }
-      if (p.uiTheme === "dark" || p.uiTheme === "light") {
-        this.data.uiTheme = p.uiTheme;
-        localStorage.setItem(STORAGE_KEYS.THEME, this.data.uiTheme);
-      }
-
-      this.#saveProgress(
-        [...PLAYER_STATS, "gameDay", "gameMinutes", "timeMode", "skyByTime", "landscape", "decorObjects"],
-        { skipServer: true }
-      );
+      this.#applyServerProgress(body.progress, body.account || null);
       return true;
     } catch {
       return false;
     }
+  }
+
+  isAdmin() {
+    return this.data.role === "admin";
+  }
+
+  isLandscapeUnlocked(id) {
+    return this.isAdmin() || id === "meadow" || this.data.unlockedLandscapes.includes(id);
+  }
+
+  isDecorUnlocked(id) {
+    return this.isAdmin() || this.data.unlockedDecors.includes(id);
   }
 
   hasProfile() {
@@ -166,6 +220,8 @@ export class GameState {
     return {
       ...this.data,
       decorObjects: [...this.data.decorObjects],
+      unlockedLandscapes: [...this.data.unlockedLandscapes],
+      unlockedDecors: [...this.data.unlockedDecors],
       petStage,
       petStageName: petInfo.stageNames[petStage] || petInfo.name,
       feedCooldownSeconds,
@@ -202,32 +258,153 @@ export class GameState {
   }
 
   setTimeMode(mode) {
-    if (TIME_MODES.includes(mode)) {
-      this.data.timeMode = mode;
-      this.#saveProgress(["timeMode"]);
+    if (!this.isAdmin() || !TIME_MODES.includes(mode)) return false;
+    this.data.timeMode = mode;
+    if (this.serverSyncEnabled) {
+      fetch("/api/admin/time", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ petType: this.data.petType, timeMode: mode }),
+      }).catch(() => {});
     }
+    this.#saveProgress(["timeMode"], { skipServer: this.serverSyncEnabled });
+    return true;
   }
 
-  setLandscape(id) {
-    if (!Object.hasOwn(LANDSCAPES, id)) return false;
+  async adminSetTime({ timeMode, gameMinutes }) {
+    if (!this.isAdmin()) return { ok: false, message: "Chỉ Admin mới có quyền chỉnh giờ." };
+    if (TIME_MODES.includes(timeMode)) this.data.timeMode = timeMode;
+    if (Number.isSafeInteger(gameMinutes)) {
+      this.data.gameMinutes = clamp(gameMinutes, 0, MINUTES_PER_GAME_DAY - 1);
+    }
+
+    if (this.serverSyncEnabled) {
+      const response = await fetch("/api/admin/time", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          petType: this.data.petType,
+          timeMode: this.data.timeMode,
+          gameMinutes: this.data.gameMinutes,
+        }),
+      });
+      const body = await response.json().catch(() => null);
+      if (!response.ok || !body?.ok) {
+        return { ok: false, message: body?.message || "Không thể cập nhật thời gian." };
+      }
+      this.#applyServerProgress(body.progress);
+      return { ok: true };
+    }
+
+    this.#saveProgress(["timeMode", "gameMinutes"], { skipServer: true });
+    return { ok: true };
+  }
+
+  async adminGrant({ coins = 0, xp = 0, resetStats = false }) {
+    if (!this.isAdmin()) return { ok: false, message: "Chỉ Admin mới có quyền thao tác." };
+
+    if (this.serverSyncEnabled) {
+      const prevStage = this.getPetStage();
+      const response = await fetch("/api/admin/grant", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ petType: this.data.petType, coins, xp, resetStats }),
+      });
+      const body = await response.json().catch(() => null);
+      if (!response.ok || !body?.ok) {
+        return { ok: false, message: body?.message || "Không thể thực hiện thao tác Admin." };
+      }
+      this.#applyServerProgress(body.progress);
+      return { ok: true, evolved: this.getPetStage() !== prevStage };
+    }
+
+    this.data.coins += coins;
+    let evolved = false;
+    if (xp > 0) evolved = this.addXp(xp, { skipServer: true }).evolved;
+    if (resetStats) {
+      this.data.health = 100;
+      this.data.hunger = 95;
+      this.data.mood = 100;
+      this.data.lastFeedAt = 0;
+    }
+    this.#saveProgress(PLAYER_STATS, { skipServer: true });
+    return { ok: true, evolved };
+  }
+
+  async #unlockItem(itemType, itemCode, cost) {
+    if (this.serverSyncEnabled) {
+      try {
+        const response = await fetch("/api/shop/unlock", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ petType: this.data.petType, itemType, itemCode }),
+        });
+        const body = await response.json().catch(() => null);
+        if (!response.ok || !body?.ok || !body.progress) {
+          return { ok: false, message: body?.message || "Không thể mở khóa mục này!" };
+        }
+        this.#applyServerProgress(body.progress);
+        return { ok: true, unlocked: true, chargedCoins: body.chargedCoins || 0 };
+      } catch {
+        return { ok: false, message: "Lỗi kết nối máy chủ khi mở khóa!" };
+      }
+    }
+
+    if (this.data.coins < cost) {
+      return { ok: false, message: `Cần ${cost} Xu để mở khóa!` };
+    }
+    this.data.coins -= cost;
+    if (itemType === "landscape") {
+      this.data.unlockedLandscapes = [...new Set([...this.data.unlockedLandscapes, itemCode])];
+      this.data.landscape = itemCode;
+    } else {
+      this.data.unlockedDecors = [...new Set([...this.data.unlockedDecors, itemCode])];
+      if (!this.data.decorObjects.includes(itemCode)) {
+        this.data.decorObjects = [...this.data.decorObjects, itemCode];
+      }
+    }
+    this.#saveProgress(["coins", "landscape", "decorObjects", "unlockedLandscapes", "unlockedDecors"], { skipServer: true });
+    return { ok: true, unlocked: true, chargedCoins: cost };
+  }
+
+  async selectLandscape(id) {
+    if (!Object.hasOwn(LANDSCAPES, id)) {
+      return { ok: false, message: "Phong cảnh không tồn tại." };
+    }
+
+    if (!this.isLandscapeUnlocked(id)) {
+      const cost = LANDSCAPES[id].cost || 0;
+      return this.#unlockItem("landscape", id, cost);
+    }
 
     this.data.landscape = id;
     this.#saveProgress(["landscape"]);
-    return true;
+    return { ok: true, unlocked: false };
+  }
+
+  async selectDecorObject(id) {
+    if (!Object.hasOwn(DECOR_OBJECTS, id)) {
+      return { ok: false, message: "Đồ trang trí không tồn tại." };
+    }
+
+    if (!this.isDecorUnlocked(id)) {
+      const cost = DECOR_OBJECTS[id].cost || 0;
+      return this.#unlockItem("decor", id, cost);
+    }
+
+    const objects = this.data.decorObjects;
+    this.data.decorObjects = objects.includes(id) ? objects.filter((object) => object !== id) : [...objects, id];
+    this.#saveProgress(["decorObjects"]);
+    return { ok: true, unlocked: false };
   }
 
   setSkyByTime(enabled) {
     this.data.skyByTime = Boolean(enabled);
     this.#saveProgress(["skyByTime"]);
-  }
-
-  toggleDecorObject(id) {
-    if (!Object.hasOwn(DECOR_OBJECTS, id)) return false;
-
-    const objects = this.data.decorObjects;
-    this.data.decorObjects = objects.includes(id) ? objects.filter((object) => object !== id) : [...objects, id];
-    this.#saveProgress(["decorObjects"]);
-    return true;
   }
 
   setUiTheme(theme) {
