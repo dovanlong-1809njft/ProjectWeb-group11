@@ -53,7 +53,7 @@ html, body {
 .select-bg {
   position: absolute;
   inset: 0;
-  background: url("../assets/background/select-bg.png") center bottom / cover no-repeat;
+  background: url("../assets/background/select-bg.jpg") center bottom / cover no-repeat;
   image-rendering: -webkit-optimize-contrast;
   pointer-events: none;
 }

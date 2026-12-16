@@ -249,9 +249,9 @@ body {
   opacity: 1;
 }
 
-.bg-day { background-image: url("../assets/background/day.png"); }
-.bg-sunset { background-image: url("../assets/background/sunset.png"); }
-.bg-night { background-image: url("../assets/background/night.png"); }
+.bg-day { background-image: url("../assets/background/day.jpg"); }
+.bg-sunset { background-image: url("../assets/background/sunset.jpg"); }
+.bg-night { background-image: url("../assets/background/night.jpg"); }
 
 .bg-custom {
   transition: opacity 0.9s ease, filter 0.9s ease;

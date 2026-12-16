@@ -1,6 +1,6 @@
 export const LANDSCAPES = {
-  meadow: { name: "Đồng cỏ", image: "assets/background/day.png" },
-  garden: { name: "Vườn hoa", image: "assets/background/select-bg.png" },
+  meadow: { name: "Đồng cỏ", image: "assets/background/day.jpg" },
+  garden: { name: "Vườn hoa", image: "assets/background/select-bg.jpg" },
   snowfield: { name: "Đồng tuyết", image: "assets/background/snowfield.jpg" },
   barn: { name: "Chuồng gỗ", image: "assets/background/barn-cleared.jpg" },
   airport: { name: "Sân bay", image: "assets/background/airport.jpg" },

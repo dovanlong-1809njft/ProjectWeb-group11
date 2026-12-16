@@ -48,6 +48,7 @@ export class FarmRunnerGame {
     this.decorItems = [];
 
     this.#initScene();
+    this.#initSharedAssets();
     this.#buildWorld();
     this.#bindControls();
   }
@@ -63,9 +64,9 @@ export class FarmRunnerGame {
     this.camera.position.set(0.4, 2.35, CAMERA_DISTANCE);
     this.camera.lookAt(0.4, 1.05, 0);
 
-    this.renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+    this.renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: "high-performance" });
     this.renderer.setSize(w, h);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.shadowMap.enabled = true;
@@ -90,6 +91,68 @@ export class FarmRunnerGame {
 
     this.playerPivot.position.set(PLAYER_X, GROUND_Y, 0);
     this.scene.add(this.playerPivot);
+  }
+
+  #initSharedAssets() {
+    // Khởi tạo sẵn 1 bộ khuôn (Geometry) & chất liệu (Material) dùng chung để tránh rò rỉ bộ nhớ GPU
+    const hayGroup = new THREE.Group();
+    const hayMat = new THREE.MeshStandardMaterial({ color: 0xe3b341, roughness: 0.95 });
+    const hay = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.72, 14), hayMat);
+    hay.rotation.x = Math.PI / 2;
+    hay.position.y = 0.42;
+    hay.castShadow = true;
+
+    const bandGeo = new THREE.TorusGeometry(0.425, 0.03, 6, 14);
+    const bandMat = new THREE.MeshStandardMaterial({ color: 0x8d5524 });
+    const b1 = new THREE.Mesh(bandGeo, bandMat);
+    b1.position.set(0, 0.42, 0.18);
+    const b2 = b1.clone();
+    b2.position.z = -0.18;
+    hayGroup.add(hay, b1, b2);
+
+    const fenceGroup = new THREE.Group();
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x8d5524, roughness: 0.9 });
+    const postGeo = new THREE.BoxGeometry(0.14, 0.92, 0.14);
+    const railGeo = new THREE.BoxGeometry(0.1, 0.14, 0.95);
+    const post1 = new THREE.Mesh(postGeo, woodMat);
+    post1.position.set(0, 0.46, -0.35);
+    post1.castShadow = true;
+    const post2 = post1.clone();
+    post2.position.z = 0.35;
+    const rail1 = new THREE.Mesh(railGeo, woodMat);
+    rail1.position.set(0, 0.72, 0);
+    rail1.castShadow = true;
+    const rail2 = rail1.clone();
+    rail2.position.y = 0.36;
+    fenceGroup.add(post1, post2, rail1, rail2);
+
+    const rockGroup = new THREE.Group();
+    const rockMat = new THREE.MeshStandardMaterial({ color: 0x8d959e, roughness: 0.92 });
+    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.45, 0), rockMat);
+    rock.scale.set(1.15, 0.82, 1.0);
+    rock.position.y = 0.35;
+    rock.castShadow = true;
+    rockGroup.add(rock);
+
+    const coinTemplate = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.28, 0.28, 0.08, 16),
+      new THREE.MeshStandardMaterial({
+        color: 0xffd54f,
+        emissive: 0x6b4a00,
+        emissiveIntensity: 0.35,
+        metalness: 0.35,
+        roughness: 0.3,
+      })
+    );
+    coinTemplate.rotation.x = Math.PI / 2;
+    coinTemplate.castShadow = true;
+
+    this.obstacleTemplates = [
+      { maxRoll: 0.4, template: hayGroup, halfW: 0.36, height: 0.78 },
+      { maxRoll: 0.75, template: fenceGroup, halfW: 0.22, height: 0.88 },
+      { maxRoll: 1.0, template: rockGroup, halfW: 0.38, height: 0.68 },
+    ];
+    this.coinTemplate = coinTemplate;
   }
 
   #buildWorld() {
@@ -261,80 +324,18 @@ export class FarmRunnerGame {
 
   #createObstacle() {
     const typeRoll = Math.random();
-    const group = new THREE.Group();
-    let halfW = 0.42;
-    let height = 0.85;
-
-    if (typeRoll < 0.4) {
-      // Cuộn rơm nông trại
-      const hayGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.72, 14);
-      const hayMat = new THREE.MeshStandardMaterial({ color: 0xe3b341, roughness: 0.95 });
-      const hay = new THREE.Mesh(hayGeo, hayMat);
-      hay.rotation.x = Math.PI / 2;
-      hay.position.y = 0.42;
-      hay.castShadow = true;
-
-      const bandGeo = new THREE.TorusGeometry(0.425, 0.03, 6, 14);
-      const bandMat = new THREE.MeshStandardMaterial({ color: 0x8d5524 });
-      const b1 = new THREE.Mesh(bandGeo, bandMat);
-      b1.position.set(0, 0.42, 0.18);
-      const b2 = b1.clone();
-      b2.position.z = -0.18;
-
-      group.add(hay, b1, b2);
-      halfW = 0.36;
-      height = 0.78;
-    } else if (typeRoll < 0.75) {
-      // Hàng rào gỗ thấp
-      const woodMat = new THREE.MeshStandardMaterial({ color: 0x8d5524, roughness: 0.9 });
-      const post1 = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.92, 0.14), woodMat);
-      post1.position.set(0, 0.46, -0.35);
-      post1.castShadow = true;
-      const post2 = post1.clone();
-      post2.position.z = 0.35;
-      const rail1 = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.14, 0.95), woodMat);
-      rail1.position.set(0, 0.72, 0);
-      rail1.castShadow = true;
-      const rail2 = rail1.clone();
-      rail2.position.y = 0.36;
-
-      group.add(post1, post2, rail1, rail2);
-      halfW = 0.22;
-      height = 0.88;
-    } else {
-      // Tảng đá đồng cỏ
-      const rockGeo = new THREE.DodecahedronGeometry(0.45, 0);
-      const rockMat = new THREE.MeshStandardMaterial({ color: 0x8d959e, roughness: 0.92 });
-      const rock = new THREE.Mesh(rockGeo, rockMat);
-      rock.scale.set(1.15, 0.82, 1.0);
-      rock.position.y = 0.35;
-      rock.castShadow = true;
-      group.add(rock);
-      halfW = 0.38;
-      height = 0.68;
-    }
-
+    const picked = this.obstacleTemplates.find((entry) => typeRoll < entry.maxRoll) || this.obstacleTemplates[2];
+    const group = picked.template.clone();
     group.position.set(11.5, 0, 0);
     this.scene.add(group);
-    this.obstacles.push({ mesh: group, halfW, height });
+    this.obstacles.push({ mesh: group, halfW: picked.halfW, height: picked.height });
   }
 
   #createCoin() {
-    const coinGeo = new THREE.CylinderGeometry(0.28, 0.28, 0.08, 16);
-    const coinMat = new THREE.MeshStandardMaterial({
-      color: 0xffd54f,
-      emissive: 0x6b4a00,
-      emissiveIntensity: 0.35,
-      metalness: 0.35,
-      roughness: 0.3,
-    });
-    const coin = new THREE.Mesh(coinGeo, coinMat);
-    coin.rotation.x = Math.PI / 2;
-
+    const coin = this.coinTemplate.clone();
     // Đặt đồng xu ở tầm thấp hoặc trên cao để khuyến khích nhảy
     const y = Math.random() < 0.55 ? 1.85 : 0.72;
     coin.position.set(11.5, y, 0);
-    coin.castShadow = true;
     this.scene.add(coin);
     this.coins.push({ mesh: coin, radius: 0.34, y });
   }
@@ -469,6 +470,19 @@ export class FarmRunnerGame {
       }
     });
 
+    document.addEventListener("visibilitychange", () => {
+      if (!this.isMounted) return;
+      if (document.hidden) {
+        if (this.rafId) {
+          cancelAnimationFrame(this.rafId);
+          this.rafId = null;
+        }
+      } else if (!this.rafId) {
+        this.clock.getDelta();
+        this.#loop();
+      }
+    });
+
     const ro = new ResizeObserver(() => this.handleResize());
     ro.observe(this.container);
   }
@@ -486,6 +500,10 @@ export class FarmRunnerGame {
   }
 
   #loop() {
+    if (!this.isMounted || document.hidden) {
+      this.rafId = null;
+      return;
+    }
     this.rafId = requestAnimationFrame(() => this.#loop());
     const dt = Math.min(0.05, this.clock.getDelta());
     this.#update(dt);

@@ -9,7 +9,8 @@ const PERIOD_META = {
 const FOCUSABLE = "button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex='0']";
 
 export class GameUI {
-  constructor() {
+  constructor({ onModalChange } = {}) {
+    this.onModalChange = onModalChange || (() => {});
     this.gameShell = document.getElementById("game-shell");
     this.activeModal = null;
     this.modalOpener = null;
@@ -187,6 +188,7 @@ export class GameUI {
       this.gameShell.inert = true;
       document.body.classList.add("modal-open");
       modal.classList.remove("hidden");
+      this.onModalChange(true, modalId);
       const focusTarget = this.#getModalControls()[0] || modal;
       focusTarget.focus({ preventScroll: true });
     } else {
@@ -195,6 +197,7 @@ export class GameUI {
       this.activeModal = null;
       this.gameShell.inert = false;
       document.body.classList.remove("modal-open");
+      this.onModalChange(false, modalId);
       this.modalOpener?.focus({ preventScroll: true });
       this.modalOpener = null;
     }
