@@ -1,6 +1,6 @@
 # Kế hoạch Vẽ Sơ đồ cho Báo cáo (Làm SAU KHI hoàn tất 3 TODO code)
 
-> **Lưu ý nhắc lại:** Chỉ tiến hành vẽ các sơ đồ dưới đây **sau khi đã triển khai xong toàn bộ** `TODO_(coregame)_ANIMATION.md`, `TODO_(coregame)_MINIGAME_FLAPPY.md`, và `TODO_(coregame)_ROLE_AND_UI.md` để mọi bảng DB, API, Class và Use Case trong sơ đồ khớp 100% với code cuối cùng.
+> **Lưu ý nhắc lại:** Chỉ tiến hành vẽ các sơ đồ dưới đây **sau khi đã triển khai xong toàn bộ** `TODO_(coregame)_ANIMATION.md`, `TODO_(coregame)_MINIGAME_FLAPPY (đã hoàn thành).md`, và `TODO_(coregame)_ROLE_AND_UI (đã hoàn thành).md` để mọi bảng DB, API, Class và Use Case trong sơ đồ khớp 100% với code cuối cùng.
 
 ---
 
