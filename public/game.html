@@ -216,6 +216,21 @@
             </div>
             <button id="btn-launch-memory" class="launch-game-btn">Chơi ngay</button>
           </div>
+
+          <!-- Mini-game 4: Thú Cưng Tập Bay -->
+          <div class="minigame-card is-ready">
+            <div class="minigame-thumb">✈️</div>
+            <div class="minigame-info">
+              <div class="minigame-title-row">
+                <strong>Thú Cưng Tập Bay</strong>
+                <span class="minigame-genre">Bay 2.5D</span>
+              </div>
+              <div class="minigame-meta">
+                <span>Kỷ lục: <strong id="hub-flappy-highscore">0</strong></span>
+              </div>
+            </div>
+            <button id="btn-launch-flappy" class="launch-game-btn">Chơi ngay</button>
+          </div>
         </div>
 
         <!-- Bảng xếp hạng Global Top 10 -->
@@ -225,6 +240,7 @@
               <button type="button" class="shop-subtab" data-lb-game="runner" aria-pressed="true">🏃 Vượt Rào</button>
               <button type="button" class="shop-subtab" data-lb-game="catcher" aria-pressed="false">🌾 Hứng Cỏ</button>
               <button type="button" class="shop-subtab" data-lb-game="memory" aria-pressed="false">🃏 Lật Thẻ</button>
+              <button type="button" class="shop-subtab" data-lb-game="flappy" aria-pressed="false">✈️ Tập Bay</button>
             </div>
             <button type="button" id="btn-refresh-leaderboard" class="lb-refresh-btn" title="Làm mới bảng xếp hạng">↻ Làm mới</button>
           </div>
@@ -458,6 +474,86 @@
             <div class="result-actions">
               <button id="btn-catcher-replay" class="secondary-btn">Nhận thưởng & Chơi lại</button>
               <button id="btn-catcher-claim" class="launch-game-btn">Nhận thưởng & Về nông trại</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CHƠI MINI-GAME: THÚ CƯNG TẬP BAY -->
+  <div id="modal-farm-flappy" class="modal-backdrop runner-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="flappy-title" tabindex="-1">
+    <div class="modal-box runner-modal-box">
+      <div class="modal-header runner-header">
+        <div class="runner-title-wrap">
+          <h3 id="flappy-title">Thú Cưng Tập Bay</h3>
+          <span id="flappy-pet-tag" class="runner-pet-tag">Thú cưng • Cấp 1</span>
+        </div>
+        <button id="btn-exit-flappy" class="runner-exit-btn" data-dialog-exit>Thoát</button>
+      </div>
+
+      <div class="runner-hud">
+        <div class="runner-stat">Điểm: <strong id="flappy-score">0</strong></div>
+        <div class="runner-stat">Kỷ lục: <strong id="flappy-highscore">0</strong></div>
+        <div class="runner-stat">Xu nhặt: <strong id="flappy-coins">0</strong></div>
+        <div class="runner-controls-hint">Nhấn <strong>Space</strong> / <strong>↑</strong> hoặc bấm, chạm vào sân để vỗ cánh bay</div>
+      </div>
+
+      <!-- Khung sân bay 2.5D -->
+      <div id="flappy-stage" class="runner-stage" tabindex="-1">
+        <div id="flappy-canvas-container" class="runner-canvas-container"></div>
+
+        <!-- Lớp chờ bắt đầu -->
+        <div id="flappy-start-overlay" class="runner-overlay">
+          <div class="runner-overlay-card">
+            <h4>Sẵn sàng cất cánh!</h4>
+            <p>Đeo cánh máy bay gỗ, vỗ cánh vượt qua các cổng rào nông trại và ăn đồng xu vàng trên bầu trời.</p>
+            <p id="flappy-load-status" class="runner-load-status" role="status" hidden></p>
+            <button id="btn-flappy-start" class="launch-game-btn" disabled>Cất cánh ngay</button>
+          </div>
+        </div>
+
+        <!-- Lớp Tổng kết & Quy đổi thưởng -->
+        <div id="flappy-result-overlay" class="runner-overlay hidden">
+          <div class="runner-overlay-card result-card">
+            <div class="result-header-row">
+              <h4>TỔNG KẾT CHUYẾN BAY</h4>
+              <span id="flappy-new-record" class="new-record-badge hidden">KỶ LỤC MỚI!</span>
+            </div>
+
+            <div class="result-scores">
+              <div class="result-score-box">
+                <span>Điểm lượt này</span>
+                <strong id="flappy-result-score">0</strong>
+              </div>
+              <div class="result-score-box">
+                <span>Kỷ lục cao nhất</span>
+                <strong id="flappy-result-highscore">0</strong>
+              </div>
+            </div>
+
+            <div class="reward-list">
+              <div class="reward-item reward-xp">
+                <span>Kinh nghiệm</span>
+                <strong id="flappy-reward-xp">+0 XP</strong>
+              </div>
+              <div class="reward-item reward-coins">
+                <span>Xu thưởng</span>
+                <strong id="flappy-reward-coins">+0 Xu</strong>
+              </div>
+              <div class="reward-item reward-mood">
+                <span>Tinh thần</span>
+                <strong id="flappy-reward-mood">+0</strong>
+              </div>
+              <div class="reward-item reward-hunger">
+                <span>Tiêu hao Độ no</span>
+                <strong id="flappy-reward-hunger">-10</strong>
+              </div>
+            </div>
+
+            <div class="result-actions">
+              <button id="btn-flappy-replay" class="secondary-btn">Nhận thưởng & Bay lại</button>
+              <button id="btn-flappy-claim" class="launch-game-btn">Nhận thưởng & Về nông trại</button>
             </div>
           </div>
         </div>

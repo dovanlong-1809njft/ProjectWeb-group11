@@ -201,7 +201,7 @@ class PetController extends Controller
             // Đồng bộ bảng minigame_records
             $recordGame = $body['recordGame'] ?? null;
 
-            foreach (['runner' => 'runnerHighScore', 'catcher' => 'catcherHighScore'] as $gameCode => $field) {
+            foreach (['runner' => 'runnerHighScore', 'catcher' => 'catcherHighScore', 'flappy' => 'flappyHighScore'] as $gameCode => $field) {
                 if (isset($body[$field]) && is_numeric($body[$field])) {
                     $score = max(0, (int) $body[$field]);
                     $inc = $recordGame === $gameCode ? 1 : 0;

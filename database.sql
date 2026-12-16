@@ -85,11 +85,11 @@ CREATE TABLE IF NOT EXISTS shop_transactions (
   INDEX idx_tx_pet_date (pet_id, created_at DESC)
 ) ENGINE=InnoDB;
 
--- 6. Kỷ lục 3 Mini-game
+-- 6. Kỷ lục 4 Mini-game
 CREATE TABLE IF NOT EXISTS minigame_records (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   pet_id INT UNSIGNED NOT NULL,
-  game_code ENUM('runner', 'catcher', 'memory') NOT NULL,
+  game_code ENUM('runner', 'catcher', 'memory', 'flappy') NOT NULL,
   best_score INT UNSIGNED NOT NULL DEFAULT 0,
   best_time_sec SMALLINT UNSIGNED NULL,
   play_count INT UNSIGNED NOT NULL DEFAULT 0,

@@ -51,6 +51,7 @@ export class GameUI {
       hubRunnerHighScore: document.getElementById("hub-runner-highscore"),
       hubMemoryBestTime: document.getElementById("hub-memory-besttime"),
       hubCatcherHighScore: document.getElementById("hub-catcher-highscore"),
+      hubFlappyHighScore: document.getElementById("hub-flappy-highscore"),
       feedButton: document.getElementById("btn-feed"),
       feedLabel: document.querySelector("#btn-feed .action-label"),
     };
@@ -77,6 +78,9 @@ export class GameUI {
     }
     if (this.el.hubCatcherHighScore) {
       this.el.hubCatcherHighScore.textContent = String(snapshot.catcherHighScore || 0);
+    }
+    if (this.el.hubFlappyHighScore) {
+      this.el.hubFlappyHighScore.textContent = String(snapshot.flappyHighScore || 0);
     }
 
     this.el.levelLabel.textContent = `Level ${snapshot.level}`;

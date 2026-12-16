@@ -20,6 +20,7 @@ const PLAYER_STATS = [
   "runnerHighScore",
   "memoryBestTime",
   "catcherHighScore",
+  "flappyHighScore",
 ];
 
 export class GameState {
@@ -48,6 +49,7 @@ export class GameState {
       runnerHighScore: fromSave("runnerHighScore", 0),
       memoryBestTime: fromSave("memoryBestTime", 0, 0, 60),
       catcherHighScore: fromSave("catcherHighScore", 0),
+      flappyHighScore: fromSave("flappyHighScore", 0),
       // Mặc định bắt đầu lúc 08:00 Ngày 1 (24 phút thực = 24 giờ game)
       gameDay: fromSave("gameDay", 1, 1),
       gameMinutes: fromSave("gameMinutes", 8 * 60, 0, MINUTES_PER_GAME_DAY - 1),
@@ -131,6 +133,7 @@ export class GameState {
     this.data.gameMinutes = toInt(p.gameMinutes, this.data.gameMinutes, 0, MINUTES_PER_GAME_DAY - 1);
     this.data.runnerHighScore = toInt(p.runnerHighScore, this.data.runnerHighScore, 0);
     this.data.catcherHighScore = toInt(p.catcherHighScore, this.data.catcherHighScore, 0);
+    this.data.flappyHighScore = toInt(p.flappyHighScore, this.data.flappyHighScore, 0);
     this.data.memoryBestTime = toInt(p.memoryBestTime, this.data.memoryBestTime, 0, 60);
     if (TIME_MODES.includes(p.timeMode)) {
       this.data.timeMode = this.isAdmin() ? p.timeMode : "auto";
@@ -536,6 +539,43 @@ export class GameState {
     let fxText = summary.coinsGain > 0
       ? `+${summary.coinsGain} Xu • +${summary.xpGain} XP`
       : `+${summary.xpGain} XP`;
+    if (evolved) fxText = "NÂNG CẤP LEVEL 2!";
+    else if (leveledUp) fxText = `LEVEL ${this.data.level}! +${summary.xpGain} XP`;
+
+    return { fxText, evolved, leveledUp };
+  }
+
+  // Tính thưởng quy đổi từ lượt chơi Thú Cưng Tập Bay
+  previewFlappyReward({ score, collectedCoins }) {
+    const xpGain = Math.min(250, 15 + score * 5 + collectedCoins * 4);
+    const coinsGain = Math.min(180, 5 + score * 3 + collectedCoins * 4);
+    const moodGain = Math.min(35, 10 + Math.floor(score / 2));
+    const hungerCost = 10;
+    const isNewRecord = score > this.data.flappyHighScore;
+
+    return {
+      score,
+      collectedCoins,
+      highScore: Math.max(score, this.data.flappyHighScore),
+      isNewRecord,
+      xpGain,
+      coinsGain,
+      moodGain,
+      hungerCost,
+    };
+  }
+
+  applyFlappyReward(summary) {
+    if (summary.score > this.data.flappyHighScore) {
+      this.data.flappyHighScore = summary.score;
+    }
+
+    this.data.coins += summary.coinsGain;
+    this.data.mood = clamp(this.data.mood + summary.moodGain, 0, 100);
+    this.data.hunger = clamp(this.data.hunger - summary.hungerCost, 0, 100);
+    const { leveledUp, evolved } = this.addXp(summary.xpGain, { recordGame: "flappy" });
+
+    let fxText = `+${summary.xpGain} XP • +${summary.coinsGain} Xu`;
     if (evolved) fxText = "NÂNG CẤP LEVEL 2!";
     else if (leveledUp) fxText = `LEVEL ${this.data.level}! +${summary.xpGain} XP`;
 

@@ -24,17 +24,17 @@
 ## 3. Danh sách việc cần triển khai
 
 ### A. Database & Backend Laravel
-- [ ] Cập nhật `database.sql` (và chạy `ALTER TABLE` trên MySQL đang chạy): mở rộng `ENUM('runner', 'catcher', 'memory', 'flappy')` cho cột `game_code` ở bảng `minigame_records`.
-- [ ] Cập nhật [PetController.php](../../app/Http/Controllers/Api/PetController.php) nhận lưu `flappyHighScore` (`recordGame === 'flappy'`).
-- [ ] Cập nhật [LeaderboardController.php](../../app/Http/Controllers/Api/LeaderboardController.php) trả thêm Top 10 cho `'flappy'`.
+- [x] Cập nhật `database.sql` (và chạy `ALTER TABLE` trên MySQL đang chạy): mở rộng `ENUM('runner', 'catcher', 'memory', 'flappy')` cho cột `game_code` ở bảng `minigame_records`.
+- [x] Cập nhật [PetController.php](../../app/Http/Controllers/Api/PetController.php) nhận lưu `flappyHighScore` (`recordGame === 'flappy'`).
+- [x] Cập nhật [LeaderboardController.php](../../app/Http/Controllers/Api/LeaderboardController.php) trả thêm Top 10 cho `'flappy'`.
 
 ### B. Frontend & Gameplay (`public/`)
-- [ ] Tạo module `public/js/farmFlappy.js` (`FarmFlappyGame`):
-  - [ ] Khởi tạo scene 2.5D Three.js, giới hạn `pixelRatio <= 1.5`, tạm dừng khi ẩn tab.
-  - [ ] Nạp model `.glb` thú cưng + gắn nhóm mesh cánh máy bay 3D lên `playerPivot`.
-  - [ ] Tạo bộ khuôn/sơn dùng chung cho cặp cột gỗ/cối xay gió trên–dưới và đồng xu.
-  - [ ] Xử lý vật lý bay/rơi, sinh cặp cổng có khe hở ngẫu nhiên, tính điểm qua cổng + ăn xu + va chạm AABB.
-- [ ] Cập nhật `public/js/gameState.js`: thêm `flappyHighScore`, `previewFlappyReward()`, `applyFlappyReward()`.
-- [ ] Cập nhật `public/game.html`, `public/js/ui.js`, `public/js/main.js`, `public/css/style.css`:
-  - [ ] Thêm thẻ thứ 4 **Thú Cưng Tập Bay** vào Modal **Chọn Mini-game**.
-  - [ ] Thêm Modal `#modal-farm-flappy` (HUD Điểm, Kỷ lục, Xu nhặt, màn chờ & bảng Tổng kết nhận thưởng).
+- [x] Tạo module `public/js/farmFlappy.js` (`FarmFlappyGame`):
+  - [x] Khởi tạo scene 2.5D Three.js, giới hạn `pixelRatio <= 1.5`, tạm dừng khi ẩn tab.
+  - [x] Nạp model `.glb` thú cưng + gắn nhóm mesh cánh máy bay 3D lên `playerPivot`.
+  - [x] Tạo bộ khuôn/sơn dùng chung cho cặp cột gỗ/cối xay gió trên–dưới và đồng xu.
+  - [x] Xử lý vật lý bay/rơi, sinh cặp cổng có khe hở ngẫu nhiên, tính điểm qua cổng + ăn xu + va chạm AABB.
+- [x] Cập nhật `public/js/gameState.js`: thêm `flappyHighScore`, `previewFlappyReward()`, `applyFlappyReward()`.
+- [x] Cập nhật `public/game.html`, `public/js/ui.js`, `public/js/main.js`, `public/css/style.css`:
+  - [x] Thêm thẻ thứ 4 **Thú Cưng Tập Bay** vào Modal **Chọn Mini-game**.
+  - [x] Thêm Modal `#modal-farm-flappy` (HUD Điểm, Kỷ lục, Xu nhặt, màn chờ & bảng Tổng kết nhận thưởng).

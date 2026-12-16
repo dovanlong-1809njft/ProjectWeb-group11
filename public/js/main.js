@@ -5,6 +5,7 @@ import { ZoomController } from "./zoomControl.js";
 import { FarmRunnerGame } from "./farmRunner.js";
 import { FarmMemoryGame } from "./farmMemory.js";
 import { FarmCatcherGame } from "./farmCatcher.js";
+import { FarmFlappyGame } from "./farmFlappy.js";
 import { setupShopDecor } from "./shop.js";
 
 const state = new GameState();
@@ -478,6 +479,163 @@ if (!state.hasProfile()) {
 
   document.getElementById("btn-catcher-claim").addEventListener("click", leaveCatcherGame);
   document.getElementById("btn-exit-catcher").addEventListener("click", leaveCatcherGame);
+
+  // Mini-game 4: Thú Cưng Tập Bay (Flappy Bird 2.5D)
+  const FLAPPY_MODAL = "modal-farm-flappy";
+  let farmFlappy;
+  let flappyLoadId = 0;
+  let flappyReady = false;
+  let pendingFlappySummary = null;
+
+  const flappyScoreEl = document.getElementById("flappy-score");
+  const flappyHighScoreEl = document.getElementById("flappy-highscore");
+  const flappyCoinsEl = document.getElementById("flappy-coins");
+  const flappyPetTagEl = document.getElementById("flappy-pet-tag");
+  const flappyStartOverlay = document.getElementById("flappy-start-overlay");
+  const flappyResultOverlay = document.getElementById("flappy-result-overlay");
+  const flappyNewRecordEl = document.getElementById("flappy-new-record");
+  const flappyStage = document.getElementById("flappy-stage");
+  const flappyStartButton = document.getElementById("btn-flappy-start");
+  const flappyReplayButton = document.getElementById("btn-flappy-replay");
+  const flappyLoadStatus = document.getElementById("flappy-load-status");
+
+  const flappyCallbacks = {
+    onHudUpdate: ({ score, collectedCoins }) => {
+      flappyScoreEl.textContent = String(score);
+      flappyCoinsEl.textContent = String(collectedCoins);
+      const best = Math.max(score, state.getSnapshot().flappyHighScore);
+      flappyHighScoreEl.textContent = String(best);
+    },
+    onGameOver: ({ score, collectedCoins }) => {
+      const summary = state.previewFlappyReward({ score, collectedCoins });
+      pendingFlappySummary = summary;
+
+      document.getElementById("flappy-result-score").textContent = String(summary.score);
+      document.getElementById("flappy-result-highscore").textContent = String(summary.highScore);
+      document.getElementById("flappy-reward-xp").textContent = `+${summary.xpGain} XP`;
+      document.getElementById("flappy-reward-coins").textContent = `+${summary.coinsGain} Xu`;
+      document.getElementById("flappy-reward-mood").textContent = `+${summary.moodGain}`;
+      document.getElementById("flappy-reward-hunger").textContent = `-${summary.hungerCost}`;
+      flappyNewRecordEl.classList.toggle("hidden", !summary.isNewRecord);
+
+      flappyResultOverlay.classList.remove("hidden");
+      flappyReplayButton.focus({ preventScroll: true });
+    },
+  };
+
+  function setFlappyLoadStatus(message, buttonText, disabled) {
+    flappyLoadStatus.hidden = !message;
+    flappyLoadStatus.textContent = message;
+    flappyStartButton.textContent = buttonText;
+    flappyStartButton.disabled = disabled;
+  }
+
+  async function prepareFlappy(autoStart = false) {
+    const loadId = ++flappyLoadId;
+    flappyReady = false;
+    const snap = state.getSnapshot();
+    flappyPetTagEl.textContent = `${snap.petStageName} • Cấp ${snap.level}`;
+    flappyResultOverlay.classList.add("hidden");
+    flappyStartOverlay.classList.remove("hidden");
+    setFlappyLoadStatus("Đang tải mô hình & gắn cánh bay…", "Cất cánh ngay", true);
+    if (autoStart) flappyStage.focus({ preventScroll: true });
+
+    if (!farmFlappy) {
+      try {
+        farmFlappy = new FarmFlappyGame(document.getElementById("flappy-canvas-container"), flappyCallbacks);
+      } catch {
+        setFlappyLoadStatus("Trình duyệt không mở được WebGL cho mini-game.", "Thử lại", false);
+        return;
+      }
+    }
+    if (!farmFlappy.isMounted) farmFlappy.open();
+
+    try {
+      const loaded = await farmFlappy.loadPet(snap.petType, snap.petStage);
+      if (loadId !== flappyLoadId || !loaded) return;
+    } catch {
+      if (loadId === flappyLoadId) {
+        setFlappyLoadStatus("Không tải được mô hình thú cưng. Hãy bấm Thử lại.", "Thử lại", false);
+      }
+      return;
+    }
+
+    flappyReady = true;
+    setFlappyLoadStatus("", "Cất cánh ngay", false);
+    if (autoStart) startFlappy();
+  }
+
+  function claimPendingFlappyReward() {
+    if (!pendingFlappySummary) return null;
+    const summary = pendingFlappySummary;
+    pendingFlappySummary = null;
+    const res = state.applyFlappyReward(summary);
+    refreshAll();
+    return res;
+  }
+
+  function closeFlappy() {
+    flappyLoadId += 1;
+    flappyReady = false;
+    farmFlappy?.close();
+    ui.toggleModal(FLAPPY_MODAL, false);
+  }
+
+  function startFlappy() {
+    const check = state.canPlayMinigame();
+    if (!check.ok) {
+      closeFlappy();
+      ui.spawnFloatingText(check.message);
+      return;
+    }
+    if (!flappyReady || !farmFlappy.startRun()) return;
+    flappyStartOverlay.classList.add("hidden");
+    flappyStage.focus({ preventScroll: true });
+  }
+
+  function leaveFlappy() {
+    const res = claimPendingFlappyReward();
+    closeFlappy();
+    if (res) {
+      ui.spawnFloatingText(res.fxText);
+      scene3d?.triggerBounce(res.evolved ? 1.5 : 1.25);
+    }
+  }
+
+  document.getElementById("btn-launch-flappy").addEventListener("click", () => {
+    const check = state.canPlayMinigame();
+    ui.toggleModal(HUB_MODAL, false);
+    if (!check.ok) {
+      ui.spawnFloatingText(check.message);
+      return;
+    }
+
+    flappyHighScoreEl.textContent = String(state.getSnapshot().flappyHighScore);
+    flappyScoreEl.textContent = "0";
+    flappyCoinsEl.textContent = "0";
+    ui.toggleModal(FLAPPY_MODAL, true, playButton);
+    prepareFlappy();
+  });
+
+  flappyStartButton.addEventListener("click", () => {
+    if (flappyStartOverlay.classList.contains("hidden")) return;
+    if (flappyReady) startFlappy();
+    else prepareFlappy();
+  });
+
+  flappyReplayButton.addEventListener("click", () => {
+    if (!claimPendingFlappyReward()) return;
+    const check = state.canPlayMinigame();
+    if (!check.ok) {
+      closeFlappy();
+      ui.spawnFloatingText(check.message);
+      return;
+    }
+    prepareFlappy(true);
+  });
+
+  document.getElementById("btn-flappy-claim").addEventListener("click", leaveFlappy);
+  document.getElementById("btn-exit-flappy").addEventListener("click", leaveFlappy);
 
   // Nút SHOP
   const shopFeedback = document.getElementById("shop-feedback");

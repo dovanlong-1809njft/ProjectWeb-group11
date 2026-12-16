@@ -98,6 +98,7 @@ class UserPet extends Model
             'unlockedDecors' => $unlockedDecors,
             'runnerHighScore' => (int) ($records->get('runner')?->best_score ?? 0),
             'catcherHighScore' => (int) ($records->get('catcher')?->best_score ?? 0),
+            'flappyHighScore' => (int) ($records->get('flappy')?->best_score ?? 0),
             'memoryBestTime' => (int) ($records->get('memory')?->best_time_sec ?? 0),
             'uiTheme' => $uiTheme === 'dark' ? 'dark' : 'light',
         ];
