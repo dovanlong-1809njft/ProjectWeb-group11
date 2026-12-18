@@ -1,14 +1,15 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { PET_CATALOG } from "./petCatalog.js";
+import { PET_CATALOG } from "./petCatalog.js?v=4";
+import { loadPetGltf, fitPetSize, PetAnimator } from "./petModelHelper.js?v=5";
 
 const PLAYER_X = -3.8;
 const GROUND_Y = 0;
 const CEILING_Y = 5.75;
-const GRAVITY = -19.5;
-const FLAP_VELOCITY = 7.4;
-const BASE_SPEED = 4.6;
-const MAX_SPEED = 7.8;
+const GRAVITY = -15.5;
+const FLAP_VELOCITY = 6.0;
+const BASE_SPEED = 4.4;
+const MAX_SPEED = 7.2;
 const CAMERA_DISTANCE = 11.4;
 const MIN_CAMERA_ASPECT = 1.75;
 
@@ -31,6 +32,7 @@ export class FarmFlappyGame {
     // Trạng thái thú cưng & cánh máy bay
     this.playerPivot = new THREE.Group();
     this.playerModel = null;
+    this.animator = new PetAnimator();
     this.airplaneGear = null;
     this.wingLeft = null;
     this.wingRight = null;
@@ -51,6 +53,11 @@ export class FarmFlappyGame {
     this.gates = [];
     this.coins = [];
     this.decorItems = [];
+    this.bgGroundX = 0;
+    this.bgMidX = 0;
+    this.bgSkyX = 0;
+    this.pxPerWorldUnit = 85;
+    this.stageEl = container.closest(".runner-stage") || container;
 
     this.#initScene();
     this.#initSharedAssets();
@@ -98,6 +105,16 @@ export class FarmFlappyGame {
 
     this.playerPivot.position.set(PLAYER_X, this.playerY, 0);
     this.scene.add(this.playerPivot);
+    this.#updatePxPerWorldUnit();
+  }
+
+  #updatePxPerWorldUnit() {
+    const w = this.stageEl?.clientWidth || this.container.clientWidth || 860;
+    this.camera.updateMatrixWorld();
+    const p0 = new THREE.Vector3(0, 0, 0).project(this.camera);
+    const p1 = new THREE.Vector3(1, 0, 0).project(this.camera);
+    const px = Math.abs(p1.x - p0.x) * 0.5 * w;
+    this.pxPerWorldUnit = Number.isFinite(px) && px > 10 ? px : 85;
   }
 
   #initSharedAssets() {
@@ -174,38 +191,15 @@ export class FarmFlappyGame {
   }
 
   #buildWorld() {
-    // Bãi cỏ nền phía dưới
-    const grassGeo = new THREE.PlaneGeometry(64, 96);
-    const grassMat = new THREE.MeshStandardMaterial({ color: 0x7cb342, roughness: 0.95 });
-    const grass = new THREE.Mesh(grassGeo, grassMat);
-    grass.rotation.x = -Math.PI / 2;
-    grass.position.set(0, -0.02, 36);
-    grass.receiveShadow = true;
-    this.scene.add(grass);
-
-    const stripGeo = new THREE.PlaneGeometry(40, 2.2);
-    const stripMat = new THREE.MeshStandardMaterial({ color: 0x9ccc65, roughness: 0.95 });
-    const strip = new THREE.Mesh(stripGeo, stripMat);
-    strip.rotation.x = -Math.PI / 2;
-    strip.position.set(0, 0, 0);
-    strip.receiveShadow = true;
-    this.scene.add(strip);
-
-    // Mây trắng bay nền trời
-    const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 });
-    for (let i = 0; i < 6; i += 1) {
-      const cloud = new THREE.Group();
-      const b1 = new THREE.Mesh(new THREE.SphereGeometry(0.55, 10, 8), cloudMat);
-      const b2 = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 8), cloudMat);
-      b2.position.set(0.48, -0.06, 0);
-      const b3 = new THREE.Mesh(new THREE.SphereGeometry(0.38, 10, 8), cloudMat);
-      b3.position.set(-0.45, -0.08, 0);
-      cloud.add(b1, b2, b3);
-      cloud.position.set(-10 + i * 5.0, 4.7 + (i % 2) * 0.5, -4.5);
-      cloud.userData.speedFactor = 0.25;
-      this.scene.add(cloud);
-      this.decorItems.push(cloud);
-    }
+    // Mặt đất trong suốt chỉ nhận bóng đổ 3D lên nền Parallax nông trại
+    const shadowGround = new THREE.Mesh(
+      new THREE.PlaneGeometry(48, 12),
+      new THREE.ShadowMaterial({ opacity: 0.26 })
+    );
+    shadowGround.rotation.x = -Math.PI / 2;
+    shadowGround.position.set(0, 0, 0);
+    shadowGround.receiveShadow = true;
+    this.scene.add(shadowGround);
   }
 
   async loadPet(petType, stage) {
@@ -217,52 +211,32 @@ export class FarmFlappyGame {
 
     if (this.playerModelKey === cacheKey) return this.isMounted;
 
-    let modelPromise = this.modelCache.get(cacheKey);
-    if (!modelPromise) {
-      modelPromise = this.loader.loadAsync(cfg.url).then(({ scene }) => {
-        scene.traverse((child) => {
-          if (!child.isMesh) return;
-          if (!child.geometry.attributes.normal) child.geometry.computeVertexNormals();
-          child.castShadow = true;
-        });
-        return scene;
-      }).catch((error) => {
-        this.modelCache.delete(cacheKey);
-        throw error;
-      });
-      this.modelCache.set(cacheKey, modelPromise);
-    }
-
-    const model = await modelPromise;
+    const { scene: model, animations } = await loadPetGltf(this.loader, this.modelCache, cacheKey, cfg.url);
     if (!this.isMounted || loadId !== this.petLoadId) return false;
 
-    model.removeFromParent();
-    model.scale.setScalar(1);
-    model.position.set(0, 0, 0);
-    model.updateMatrixWorld(true);
-
-    const box = new THREE.Box3().setFromObject(model);
-    const size = box.getSize(new THREE.Vector3());
-    const center = box.getCenter(new THREE.Vector3());
-
-    const desiredHeight = targetStage >= 2 ? 1.05 : 0.88;
-    const scale = desiredHeight / (size.y || 1);
-    model.scale.setScalar(scale);
-    model.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
+    const desiredHeight = targetStage >= 2 ? 0.68 : 0.6;
+    const { scale, size } = fitPetSize(model, desiredHeight);
 
     this.playerHeight = desiredHeight;
-    this.playerHalfW = Math.min(0.4, (size.z * scale) * 0.3);
-    this.playerHalfH = desiredHeight * 0.42;
+    this.playerHalfW = Math.min(0.24, (size.z * scale) * 0.24);
+    this.playerHalfH = desiredHeight * 0.34;
 
     this.playerPivot.clear();
     this.playerPivot.rotation.set(0, Math.PI / 2 - 0.14, 0);
     this.airplaneGear = this.#buildAirplaneGear(desiredHeight);
+    this.airplaneGear.scale.setScalar(0.76);
     this.playerPivot.add(model, this.airplaneGear);
     this.playerModel = model;
     this.playerModelKey = cacheKey;
 
+    this.animator.bind(model, animations, "Creature_Idle");
+
     this.handleResize();
     return true;
+  }
+
+  #playClip(name, opts = {}) {
+    return this.animator.play(name, opts);
   }
 
   open() {
@@ -292,9 +266,16 @@ export class FarmFlappyGame {
     this.score = 0;
     this.collectedCoins = 0;
     this.spawnTimer = 0.8;
+    this.bgGroundX = 0;
+    this.bgMidX = 0;
+    this.bgSkyX = 0;
+    if (this.stageEl) {
+      this.stageEl.style.backgroundPosition = "0px center, 0px center, 0px center";
+    }
 
     this.playerPivot.position.set(PLAYER_X, this.playerY, 0);
     this.playerPivot.rotation.z = 0;
+    this.#playClip("Creature_Idle", { fadeSec: 0.1 });
 
     this.gates.forEach((g) => this.scene.remove(g.mesh));
     this.gates = [];
@@ -318,11 +299,12 @@ export class FarmFlappyGame {
     if (!this.isRunning) return;
     this.velocityY = FLAP_VELOCITY;
     this.flapAnim = 1;
+    this.#playClip("Creature_Jump", { loop: false, fadeSec: 0.06, timeScale: 1.45, restart: true });
   }
 
   #createGate() {
-    const gapHeight = Math.max(1.85, 2.38 - Math.min(0.53, this.score * 0.02));
-    const gapCenter = 1.65 + Math.random() * 2.25;
+    const gapHeight = Math.max(2.15, 2.75 - Math.min(0.6, this.score * 0.02));
+    const gapCenter = 1.75 + Math.random() * 2.15;
     const gapBottom = gapCenter - gapHeight / 2;
     const gapTop = gapCenter + gapHeight / 2;
     const topCeiling = 7.2;
@@ -379,6 +361,7 @@ export class FarmFlappyGame {
     if (this.propeller) {
       this.propeller.rotation.z += dt * (this.isRunning ? 24 : 9);
     }
+    this.animator.update(dt);
 
     if (!this.isRunning) {
       if (this.playerModel) {
@@ -412,6 +395,9 @@ export class FarmFlappyGame {
       this.wingLeft.rotation.z = wingTilt;
       this.wingRight.rotation.z = -wingTilt;
     }
+    if (this.flapAnim <= 0.05 && this.animator.activeClipName !== "Creature_Idle") {
+      this.#playClip("Creature_Idle", { fadeSec: 0.18, timeScale: 1.2 });
+    }
 
     // Chạm đất hoặc đụng trần là thua
     if (this.playerY <= GROUND_Y + 0.04 || this.playerY + this.playerHeight >= CEILING_Y) {
@@ -419,13 +405,15 @@ export class FarmFlappyGame {
       return;
     }
 
-    // Cuộn mây nền
-    this.decorItems.forEach((item) => {
-      item.position.x -= moveX * (item.userData.speedFactor || 0.25);
-      if (item.position.x < -14) {
-        item.position.x += 29;
-      }
-    });
+    // Cuộn Parallax 3 lớp nhẹ nhàng theo tốc độ bay
+    const groundDelta = moveX * this.pxPerWorldUnit;
+    this.bgGroundX -= groundDelta;
+    this.bgMidX -= groundDelta * 0.12;
+    this.bgSkyX -= groundDelta * 0.02;
+    if (this.stageEl) {
+      this.stageEl.style.backgroundPosition =
+        `${this.bgGroundX.toFixed(1)}px center, ${this.bgMidX.toFixed(1)}px center, ${this.bgSkyX.toFixed(1)}px center`;
+    }
 
     // Sinh cổng gỗ định kỳ
     this.spawnTimer -= dt;
@@ -537,6 +525,7 @@ export class FarmFlappyGame {
     this.camera.lookAt(0.4, 2.55, 0);
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h);
+    this.#updatePxPerWorldUnit();
   }
 
   #loop() {

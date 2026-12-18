@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AdminController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\CheckinController;
 use App\Http\Controllers\Api\LeaderboardController;
 use App\Http\Controllers\Api\PetController;
 use App\Http\Controllers\Api\ShopController;
@@ -24,12 +25,18 @@ Route::prefix('api')->group(function () {
 
     Route::post('/shop/buy', [ShopController::class, 'buy']);
     Route::post('/shop/unlock', [ShopController::class, 'unlock']);
+    Route::post('/shop/equip-skin', [ShopController::class, 'equipSkin']);
+    Route::post('/inventory/use', [ShopController::class, 'useItem']);
+    Route::get('/checkin', [CheckinController::class, 'status']);
+    Route::post('/checkin/claim', [CheckinController::class, 'claim']);
     Route::get('/leaderboard', [LeaderboardController::class, 'index']);
 
     // Khu vực quản trị dành riêng cho Admin
     Route::prefix('admin')->middleware(EnsureAdmin::class)->group(function () {
         Route::post('/time', [AdminController::class, 'setTime']);
         Route::post('/grant', [AdminController::class, 'grant']);
+        Route::post('/checkin-next-day', [AdminController::class, 'advanceCheckinDay']);
+        Route::post('/reset-game', [AdminController::class, 'resetGame']);
         Route::get('/users', [AdminController::class, 'users']);
     });
 });

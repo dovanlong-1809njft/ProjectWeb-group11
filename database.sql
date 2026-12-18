@@ -3,6 +3,8 @@
 -- Hệ quản trị: MySQL 8+ / MariaDB 10.4+ (XAMPP)
 -- ============================================================
 
+SET NAMES utf8mb4;
+
 CREATE DATABASE IF NOT EXISTS pet_game_db
   CHARACTER SET utf8mb4
   COLLATE utf8mb4_unicode_ci;
@@ -34,12 +36,14 @@ CREATE TABLE IF NOT EXISTS user_pets (
   hunger TINYINT UNSIGNED NOT NULL DEFAULT 95,
   mood TINYINT UNSIGNED NOT NULL DEFAULT 100,
   coins INT UNSIGNED NOT NULL DEFAULT 100,
+  diamonds INT UNSIGNED NOT NULL DEFAULT 5,
   last_feed_at BIGINT UNSIGNED NOT NULL DEFAULT 0,
   game_day INT UNSIGNED NOT NULL DEFAULT 1,
   game_minutes SMALLINT UNSIGNED NOT NULL DEFAULT 480,
   time_mode ENUM('auto', 'day', 'sunset', 'night') NOT NULL DEFAULT 'auto',
   sky_by_time TINYINT(1) NOT NULL DEFAULT 1,
-  landscape ENUM('meadow', 'garden', 'snowfield', 'barn', 'airport', 'seaside') NOT NULL DEFAULT 'meadow',
+  landscape ENUM('meadow', 'garden', 'snowfield', 'barn', 'airport', 'seaside', 'sakura', 'autumn', 'treehouse') NOT NULL DEFAULT 'meadow',
+  equipped_skin VARCHAR(40) NULL DEFAULT NULL,
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   UNIQUE KEY uq_user_pet (user_id, pet_type),
   CONSTRAINT fk_user_pets_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
@@ -55,7 +59,7 @@ CREATE TABLE IF NOT EXISTS user_pets (
 -- 3. Đồ trang trí đang đặt trên sân của thú cưng
 CREATE TABLE IF NOT EXISTS pet_decors (
   pet_id INT UNSIGNED NOT NULL,
-  decor_code ENUM('flowers', 'lantern') NOT NULL,
+  decor_code ENUM('flowers', 'lantern', 'windmill', 'mushroom', 'birdhouse') NOT NULL,
   PRIMARY KEY (pet_id, decor_code),
   CONSTRAINT fk_pet_decors_pet FOREIGN KEY (pet_id) REFERENCES user_pets(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
@@ -100,15 +104,38 @@ CREATE TABLE IF NOT EXISTS minigame_records (
   INDEX idx_leaderboard (game_code, best_score DESC, best_time_sec ASC)
 ) ENGINE=InnoDB;
 
--- 7. Phong cảnh & đồ trang trí user đã mua mở khóa
+-- 7. Phong cảnh, đồ trang trí & trang phục (skin) user đã mở khóa
 CREATE TABLE IF NOT EXISTS user_unlocks (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   user_id INT UNSIGNED NOT NULL,
-  item_type ENUM('landscape', 'decor') NOT NULL,
-  item_code VARCHAR(30) NOT NULL,
+  item_type ENUM('landscape', 'decor', 'skin') NOT NULL,
+  item_code VARCHAR(40) NOT NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY uq_user_unlock (user_id, item_type, item_code),
   CONSTRAINT fk_unlocks_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- 8. Túi đồ (vật phẩm tiêu thụ) của từng thú cưng
+CREATE TABLE IF NOT EXISTS pet_inventory (
+  pet_id INT UNSIGNED NOT NULL,
+  item_code VARCHAR(30) NOT NULL,
+  quantity INT UNSIGNED NOT NULL DEFAULT 0,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (pet_id, item_code),
+  CONSTRAINT fk_inv_pet FOREIGN KEY (pet_id) REFERENCES user_pets(id) ON DELETE CASCADE,
+  CONSTRAINT fk_inv_item FOREIGN KEY (item_code) REFERENCES shop_items(item_code) ON DELETE RESTRICT
+) ENGINE=InnoDB;
+
+-- 9. Trạng thái điểm danh 7 ngày sự kiện & điểm danh tháng (30 ngày)
+CREATE TABLE IF NOT EXISTS user_checkins (
+  user_id INT UNSIGNED PRIMARY KEY,
+  event_streak TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  event_last_date DATE NULL,
+  month_key CHAR(7) NOT NULL DEFAULT '2026-01',
+  month_count TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  month_last_date DATE NULL,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_checkins_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 -- Tài khoản Admin mặc định (Email: admin@farm.vn / Mật khẩu: admin123)
@@ -126,6 +153,7 @@ ON DUPLICATE KEY UPDATE
 -- Dữ liệu mặc định cho bảng shop_items (khớp với gameState.js)
 INSERT INTO shop_items (item_code, name, cost_coins, hunger_delta, health_delta, mood_delta, xp_gain)
 VALUES
+  ('food',    'Thức ăn hạt',      10, 15,  5,  0, 15),
   ('grass',   'Cỏ tươi',          20, 25,  5,  0, 30),
   ('vitamin', 'Thuốc bổ Vitamin', 35,  0, 30,  5, 40),
   ('ball',    'Bóng đồ chơi',     30, -5,  0, 30, 50)

@@ -50,6 +50,7 @@ export function clearAuthSession() {
   localStorage.removeItem(SESSION_KEY);
 }
 
+// Đồng bộ phiên đăng nhập hiện tại với API /api/me
 export async function syncAuthSession() {
   try {
     const { ok, data } = await apiRequest("/api/me", { method: "GET" });
@@ -65,6 +66,7 @@ export async function syncAuthSession() {
   }
 }
 
+// Gửi form Đăng ký tài khoản mới lên /api/register
 export async function registerAccount({ displayName, email, password }) {
   try {
     const { ok, data } = await apiRequest("/api/register", {
@@ -91,6 +93,7 @@ export async function registerAccount({ displayName, email, password }) {
   }
 }
 
+// Gửi form Đăng nhập lên /api/login
 export async function loginAccount({ email, password }) {
   try {
     const { ok, data } = await apiRequest("/api/login", {
@@ -117,6 +120,7 @@ export async function loginAccount({ email, password }) {
   }
 }
 
+// Đăng xuất khỏi tài khoản và xóa dữ liệu phiên
 export async function logoutAccount() {
   clearAuthSession();
   try {
@@ -126,6 +130,7 @@ export async function logoutAccount() {
   }
 }
 
+// Lưu loài thú mới chọn lên máy chủ /api/select-pet
 export async function updateSessionPet(petType, displayName) {
   try {
     const { ok, data } = await apiRequest("/api/select-pet", {

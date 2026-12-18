@@ -4,8 +4,8 @@ import {
   logoutAccount,
   registerAccount,
   syncAuthSession,
-} from "./authStorage.js";
-import { savePlayerProfile } from "./playerStorage.js";
+} from "./authStorage.js?v=4";
+import { savePlayerProfile } from "./playerStorage.js?v=4";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 

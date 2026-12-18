@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 
+// Trả về Bảng xếp hạng Top 10 cho cả 4 mini-game
 class LeaderboardController extends Controller
 {
+    // Lấy danh sách Top 10 người chơi cao điểm nhất (hoặc nhanh nhất ở Lật Thẻ)
     public function index(): JsonResponse
     {
         $topByScore = static fn (string $gameCode) => DB::table('minigame_records as r')

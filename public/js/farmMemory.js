@@ -129,7 +129,7 @@ export class FarmMemoryGame {
       const back = document.createElement("span");
       back.className = "memory-card-face memory-card-back";
       back.setAttribute("aria-hidden", "true");
-      back.innerHTML = `<span class="memory-back-badge">🌾</span>`;
+      back.innerHTML = `<span class="memory-back-badge"><img src="assets/minigames/catcher-wheat.png" alt="" draggable="false" /></span>`;
 
       const front = document.createElement("span");
       front.className = "memory-card-face memory-card-front";
@@ -225,7 +225,7 @@ export class FarmMemoryGame {
     this.gridContainer.querySelectorAll("button").forEach((card) => { card.disabled = true; });
 
     const elapsedSeconds = won
-      ? Math.max(1, Math.ceil((now - (this.endTimestamp - MEMORY_ROUND_SECONDS * 1000)) / 1000))
+      ? Math.min(MEMORY_ROUND_SECONDS, Math.max(1, Math.ceil((now - (this.endTimestamp - MEMORY_ROUND_SECONDS * 1000)) / 1000)))
       : MEMORY_ROUND_SECONDS;
 
     this.onGameOver({

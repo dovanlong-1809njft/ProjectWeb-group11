@@ -7,7 +7,9 @@
     content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no"
   />
   <title>Nông Trại Thú Ảo 3D</title>
-  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/style.css?v=7" />
+  <link rel="stylesheet" href="css/shop-bag.css?v=7" />
+  <link rel="stylesheet" href="css/minigames.css?v=5" />
 
   <!-- Three.js 0.170.0 đi kèm game để chạy qua máy chủ web cục bộ. -->
   <script type="importmap">
@@ -21,32 +23,6 @@
 </head>
 <body>
   <div class="game-shell" id="game-shell">
-    <!-- THANH TRÊN GỌN NHẸ: ĐỒNG HỒ GAME + TÊN TÀI KHOẢN + CÀI ĐẶT -->
-    <header class="top-bar">
-      <div class="time-widget">
-        <div class="clock-display" title="24 phút thực tế = 24 giờ (1 ngày) trong game">
-          <span id="clock-icon" class="clock-icon">☀</span>
-          <span id="clock-day" class="clock-day">Ngày 1</span>
-          <span class="clock-sep">•</span>
-          <span id="clock-time" class="clock-time">08:00</span>
-          <span id="clock-period-label" class="clock-period-tag">Ban ngày</span>
-        </div>
-      </div>
-
-      <div class="top-right-group">
-        <div class="account-pill" title="Tài khoản đang đăng nhập">
-          <span class="account-pill-icon">👤</span>
-          <span id="topbar-username" class="account-pill-name">Người chơi</span>
-          <span id="topbar-role-badge" class="role-badge hidden">ADMIN</span>
-        </div>
-
-        <button id="btn-settings" class="settings-btn" title="Cài đặt">
-          <span class="settings-icon">⚙</span>
-          <span class="settings-label">CÀI ĐẶT</span>
-        </button>
-      </div>
-    </header>
-
     <!-- KHU VỰC CHÍNH 2 CỘT -->
     <main class="game-layout">
       <!-- KHUNG SÂN CHƠI BÊN TRÁI -->
@@ -61,8 +37,52 @@
         <!-- Khung hiển thị mô hình 3D Three.js -->
         <div id="canvas-container" class="canvas-container"></div>
 
-        <!-- Nhãn giai đoạn phát triển thú cưng -->
-        <div id="pet-stage-badge" class="pet-stage-badge">Thú cưng • Cấp 1</div>
+        <!-- Thanh HUD gọn nhẹ bên trong sân chơi chính -->
+        <div class="stage-hud">
+          <div class="account-pill stage-hud-pill" title="Tài khoản đang đăng nhập">
+            <span class="account-pill-icon">👤</span>
+            <span id="topbar-username" class="account-pill-name">Người chơi</span>
+            <span id="topbar-role-badge" class="role-badge hidden">ADMIN</span>
+          </div>
+
+          <div class="stage-hud-right">
+            <div class="time-widget stage-hud-pill" title="24 phút thực tế = 24 giờ (1 ngày) trong game">
+              <div class="clock-display">
+                <span id="clock-icon" class="clock-icon">☀</span>
+                <span id="clock-day" class="clock-day">Ngày 1</span>
+                <span class="clock-sep">•</span>
+                <span id="clock-time" class="clock-time">08:00</span>
+                <span id="clock-period-label" class="clock-period-tag">Ban ngày</span>
+              </div>
+            </div>
+
+            <div class="coin-pill stage-hud-pill" title="Số xu hiện có (dùng mua Vật phẩm)">
+              <img class="hud-currency-icon" src="assets/items/coins.png" alt="" />
+              <span id="stat-coins" class="coin-amount">100 Xu</span>
+              <button type="button" id="btn-earn-coins" class="coin-plus-btn" title="Chơi mini-game kiếm thêm Xu" aria-label="Chơi mini-game kiếm thêm Xu">+</button>
+            </div>
+
+            <div class="coin-pill diamond-pill stage-hud-pill" title="Kim cương hiện có (dùng mở khóa Trang trí & Trang phục)">
+              <img class="hud-currency-icon" src="assets/items/diamond.png" alt="" />
+              <span id="stat-diamonds" class="coin-amount">5</span>
+              <button type="button" id="btn-earn-diamonds" class="coin-plus-btn diamond-plus-btn" title="Mở Điểm danh nhận Kim cương" aria-label="Mở Điểm danh nhận Kim cương">+</button>
+            </div>
+
+            <button type="button" id="btn-settings" class="settings-btn stage-hud-pill" title="Cài đặt">
+              <span class="settings-icon">⚙</span>
+              <span class="settings-label">CÀI ĐẶT</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Banner Sự kiện góc trên phải (ngay dưới nút Cài đặt, tự động chạy vòng khi có nhiều sự kiện) -->
+        <div id="event-banner-wrap" class="event-banner-wrap">
+          <button type="button" id="btn-event-banner" class="event-banner-card" title="Mở Sự kiện 7 ngày">
+            <img id="event-banner-img" class="event-banner-img" src="assets/items/event-banner-7d.jpg" alt="Sự kiện 7 ngày" />
+            <span id="event7-dot" class="checkin-dot hidden" aria-hidden="true"></span>
+          </button>
+          <div id="event-banner-dots" class="event-banner-dots" hidden></div>
+        </div>
 
         <!-- Lớp hiệu ứng chữ bay (+20 XP) & trạng thái tải -->
         <div id="fx-layer" class="fx-layer"></div>
@@ -81,7 +101,6 @@
               <div class="stat-info">
                 <div class="stat-meta">
                   <span id="stat-level-label" class="stat-title">Level 1</span>
-                  <span id="stat-coins" class="coin-badge">100 Xu</span>
                 </div>
                 <div class="progress-track">
                   <div id="bar-xp" class="progress-fill fill-xp" style="width: 24%;"></div>
@@ -135,21 +154,61 @@
               </div>
             </div>
           </div>
+
+          <div id="pet-status-card" class="pet-status-card">
+            <div class="pet-status-head">
+              <span id="pet-stage-badge" class="pet-status-stage">Thú cưng • Cấp 1</span>
+            </div>
+            <p id="pet-status-hint" class="pet-status-hint">✨ Bé thú đang rất khỏe mạnh và vui vẻ!</p>
+          </div>
         </div>
 
-        <!-- 3 Nút hành động -->
+        <!-- 5 Nút hành động: CHO ĂN - CHƠI - TÚI ĐỒ - CỬA HÀNG - ĐIỂM DANH -->
         <div class="action-grid">
-          <button id="btn-feed" class="action-btn">
-            <span class="action-emoji">🌾</span>
-            <span class="action-label">FEED</span>
+          <button id="btn-feed" class="action-btn" title="Cho thú ăn 1 phần thức ăn trong Túi đồ">
+            <span id="feed-count-badge" class="action-badge">5</span>
+            <span class="action-art" aria-hidden="true">
+              <img src="assets/items/food.png" alt="" />
+            </span>
+            <span class="action-label">CHO ĂN</span>
           </button>
-          <button id="btn-play" class="action-btn">
-            <span class="action-emoji">⚽</span>
-            <span class="action-label">PLAY</span>
+          <button id="btn-play" class="action-btn" title="Chơi mini-game kiếm xu và tăng tinh thần">
+            <span class="action-art" aria-hidden="true">
+              <img src="assets/items/ball.png" alt="" />
+            </span>
+            <span class="action-label">CHƠI</span>
           </button>
-          <button id="btn-shop" class="action-btn">
-            <span class="action-emoji">🛍</span>
-            <span class="action-label">SHOP</span>
+          <button id="btn-bag" class="action-btn" title="Mở Túi đồ xem vật phẩm và trang trí đã sở hữu">
+            <span id="bag-count-badge" class="action-badge is-bag">5</span>
+            <span class="action-art" aria-hidden="true">
+              <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M23 18C23 12.5 27 9 32 9C37 9 41 12.5 41 18" stroke="#6E3B1D" stroke-width="4" stroke-linecap="round"/>
+                <rect x="14" y="18" width="36" height="36" rx="11" fill="#F25C78" stroke="#6E3B1D" stroke-width="3.2"/>
+                <path d="M14 27C14 21 19 18 25 18H39C45 18 50 21 50 27V31C50 33.5 47.8 35.5 45.2 35.5H18.8C16.2 35.5 14 33.5 14 31V27Z" fill="#FF7B93" stroke="#6E3B1D" stroke-width="3.2"/>
+                <rect x="21" y="38" width="22" height="12" rx="4.5" fill="#FFD166" stroke="#6E3B1D" stroke-width="2.6"/>
+                <rect x="28" y="32" width="8" height="7" rx="2.5" fill="#FFF3C4" stroke="#6E3B1D" stroke-width="2.4"/>
+              </svg>
+            </span>
+            <span class="action-label">TÚI ĐỒ</span>
+          </button>
+          <button id="btn-shop" class="action-btn" title="Mua thức ăn, thuốc bổ, bóng, trang trí và trang phục">
+            <span class="action-art" aria-hidden="true">
+              <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="14" y="25" width="36" height="27" rx="4" fill="#FFE7BA" stroke="#6E3B1D" stroke-width="3.2"/>
+                <rect x="22" y="36" width="11" height="16" rx="2" fill="#B56E3A" stroke="#6E3B1D" stroke-width="2.6"/>
+                <rect x="37" y="35" width="9" height="9" rx="2" fill="#8CD3F8" stroke="#6E3B1D" stroke-width="2.4"/>
+                <path d="M10 23L14 12H50L54 23C54 26.5 51 29 47.5 29C44.5 29 42.5 27 41.5 25C40.5 27 38.5 29 35.5 29C32.5 29 30.5 27 29.5 25C28.5 27 26.5 29 23.5 29C20.5 29 18.5 27 17.5 25C16.5 27 14.5 29 11.5 29C10 29 10 26 10 23Z" fill="#E85D4A" stroke="#6E3B1D" stroke-width="3.2" stroke-linejoin="round"/>
+                <path d="M22 12L21 25M32 12V25M42 12L43 25" stroke="#FFF4DF" stroke-width="3.2" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span class="action-label">CỬA HÀNG</span>
+          </button>
+          <button id="btn-checkin" class="action-btn" title="Mở Điểm danh nhận Kim cương và Quà">
+            <span id="checkin-dot" class="checkin-dot hidden" aria-hidden="true"></span>
+            <span class="action-art" aria-hidden="true">
+              <img src="assets/items/checkin.png" alt="" />
+            </span>
+            <span class="action-label">ĐIỂM DANH</span>
           </button>
         </div>
       </aside>
@@ -171,66 +230,58 @@
 
         <div id="hub-games-panel" class="minigame-grid">
           <!-- Mini-game 1: 2.5D Endless Runner -->
-          <div class="minigame-card is-ready">
-            <div class="minigame-thumb">🏃</div>
-            <div class="minigame-info">
-              <div class="minigame-title-row">
-                <strong>Nông Trại Vượt Rào</strong>
-                <span class="minigame-genre">Endless Runner</span>
-              </div>
-              <div class="minigame-meta">
-                <span>Kỷ lục: <strong id="hub-runner-highscore">0</strong></span>
-                <span>Tốn: <strong>10 Độ no</strong></span>
-              </div>
+          <button type="button" id="btn-launch-runner" class="minigame-card is-ready">
+            <span class="minigame-genre">Endless Runner</span>
+            <div class="minigame-thumb">
+              <img src="assets/minigames/runner.jpg" alt="" />
             </div>
-            <button id="btn-launch-runner" class="launch-game-btn">Chơi ngay</button>
-          </div>
+            <strong class="minigame-title">Nông Trại Vượt Rào</strong>
+            <div class="minigame-meta">
+              <span>🏆 Kỷ lục: <strong id="hub-runner-highscore">0</strong></span>
+              <span>•</span>
+              <span>🥣 Tốn: <strong>10 Độ no</strong></span>
+            </div>
+          </button>
 
           <!-- Mini-game 2: Hứng Cỏ Vàng -->
-          <div class="minigame-card is-ready">
-            <div class="minigame-thumb">🌾</div>
-            <div class="minigame-info">
-              <div class="minigame-title-row">
-                <strong>Hứng Cỏ Vàng</strong>
-                <span class="minigame-genre">Hứng vật • 45s</span>
-              </div>
-              <div class="minigame-meta">
-                <span>Kỷ lục: <strong id="hub-catcher-highscore">0</strong></span>
-                <span>Tốn: <strong>10 Độ no</strong></span>
-              </div>
+          <button type="button" id="btn-launch-catcher" class="minigame-card is-ready">
+            <span class="minigame-genre">Hứng vật • 45s</span>
+            <div class="minigame-thumb">
+              <img src="assets/minigames/catcher.jpg" alt="" />
             </div>
-            <button id="btn-launch-catcher" class="launch-game-btn">Chơi ngay</button>
-          </div>
+            <strong class="minigame-title">Hứng Cỏ Vàng</strong>
+            <div class="minigame-meta">
+              <span>🏆 Kỷ lục: <strong id="hub-catcher-highscore">0</strong></span>
+              <span>•</span>
+              <span>🥣 Tốn: <strong>10 Độ no</strong></span>
+            </div>
+          </button>
 
           <!-- Mini-game 3: Lật Thẻ Nông Trại -->
-          <div class="minigame-card is-ready">
-            <div class="minigame-thumb">🃏</div>
-            <div class="minigame-info">
-              <div class="minigame-title-row">
-                <strong>Lật Thẻ Nông Trại</strong>
-                <span class="minigame-genre">Trí nhớ • 60s</span>
-              </div>
-              <div class="minigame-meta">
-                <span>Nhanh nhất: <strong id="hub-memory-besttime">Chưa có</strong></span>
-              </div>
+          <button type="button" id="btn-launch-memory" class="minigame-card is-ready">
+            <span class="minigame-genre">Trí nhớ • 60s</span>
+            <div class="minigame-thumb">
+              <img src="assets/minigames/memory.jpg" alt="" />
             </div>
-            <button id="btn-launch-memory" class="launch-game-btn">Chơi ngay</button>
-          </div>
+            <strong class="minigame-title">Lật Thẻ Nông Trại</strong>
+            <div class="minigame-meta">
+              <span>⏱ Nhanh nhất: <strong id="hub-memory-besttime">Chưa có</strong></span>
+            </div>
+          </button>
 
           <!-- Mini-game 4: Thú Cưng Tập Bay -->
-          <div class="minigame-card is-ready">
-            <div class="minigame-thumb">✈️</div>
-            <div class="minigame-info">
-              <div class="minigame-title-row">
-                <strong>Thú Cưng Tập Bay</strong>
-                <span class="minigame-genre">Bay 2.5D</span>
-              </div>
-              <div class="minigame-meta">
-                <span>Kỷ lục: <strong id="hub-flappy-highscore">0</strong></span>
-              </div>
+          <button type="button" id="btn-launch-flappy" class="minigame-card is-ready">
+            <span class="minigame-genre">Bay 2.5D</span>
+            <div class="minigame-thumb">
+              <img src="assets/minigames/flappy.jpg" alt="" />
             </div>
-            <button id="btn-launch-flappy" class="launch-game-btn">Chơi ngay</button>
-          </div>
+            <strong class="minigame-title">Thú Cưng Tập Bay</strong>
+            <div class="minigame-meta">
+              <span>🏆 Kỷ lục: <strong id="hub-flappy-highscore">0</strong></span>
+              <span>•</span>
+              <span>🥣 Tốn: <strong>10 Độ no</strong></span>
+            </div>
+          </button>
         </div>
 
         <!-- Bảng xếp hạng Global Top 10 -->
@@ -242,7 +293,7 @@
               <button type="button" class="shop-subtab" data-lb-game="memory" aria-pressed="false">🃏 Lật Thẻ</button>
               <button type="button" class="shop-subtab" data-lb-game="flappy" aria-pressed="false">✈️ Tập Bay</button>
             </div>
-            <button type="button" id="btn-refresh-leaderboard" class="lb-refresh-btn" title="Làm mới bảng xếp hạng">↻ Làm mới</button>
+            <button type="button" id="btn-refresh-leaderboard" class="lb-refresh-btn" title="Cập nhật bảng xếp hạng">↻ Cập nhật</button>
           </div>
 
           <div id="leaderboard-list" class="leaderboard-list" role="region" aria-live="polite">
@@ -426,7 +477,7 @@
         <div id="catcher-start-overlay" class="runner-overlay">
           <div class="runner-overlay-card">
             <h4>Sẵn sàng Hứng Cỏ Vàng!</h4>
-            <p>Di chuyển thú cưng sang trái–phải để hứng <strong>cỏ vàng (+10 điểm)</strong> và né <strong>vật cản (-10 điểm)</strong> trong 45 giây.</p>
+            <p>Di chuyển thú cưng sang trái–phải để hứng <strong>cỏ tươi (+10 điểm)</strong>, <strong>lúa vàng (+20 điểm)</strong> và né <strong>bom (-10 điểm, -3 giây)</strong> trong 45 giây.</p>
             <button id="btn-catcher-start" class="launch-game-btn">Bắt đầu chơi</button>
           </div>
         </div>
@@ -636,8 +687,11 @@
             <span class="admin-block-label">Tài nguyên & Chỉ số test</span>
             <div class="admin-btn-row">
               <button type="button" id="btn-admin-coins" class="admin-tool-btn">+200 Xu</button>
+              <button type="button" id="btn-admin-diamonds" class="admin-tool-btn">+20 💎 Kim cương</button>
               <button type="button" id="btn-admin-xp" class="admin-tool-btn">+500 XP</button>
               <button type="button" id="btn-admin-reset" class="admin-tool-btn">Hồi đầy chỉ số</button>
+              <button type="button" id="btn-admin-checkin-next" class="admin-tool-btn">⏭ Qua ngày điểm danh</button>
+              <button type="button" id="btn-admin-reset-game" class="admin-tool-btn is-danger">🔄 Reset game như ban đầu</button>
             </div>
           </div>
         </div>
@@ -662,45 +716,143 @@
           <button type="button" class="shop-tab" aria-controls="shop-decor" aria-pressed="false">Trang trí</button>
         </div>
         <div id="shop-items" class="shop-scroll shop-list">
+          <p class="shop-bag-hint">Vật phẩm đã mua được lưu vào <strong>Túi đồ</strong> để bạn cho ăn hoặc dùng bất cứ lúc nào.</p>
           <p id="shop-feedback" class="shop-feedback" role="alert" hidden></p>
-          <div class="shop-item">
-            <span class="shop-item-icon" aria-hidden="true">🌿</span>
-            <div>
-              <strong>Cỏ tươi</strong>
-              <p>+25 Độ no, +30 XP</p>
+          <div class="shop-items-grid">
+            <div class="shop-item-card">
+              <span class="shop-owned-tag" data-shop-qty="food">Đang có: 0</span>
+              <div class="shop-card-thumb">
+                <img src="assets/items/food.png" alt="Thức ăn hạt" />
+              </div>
+              <strong class="shop-card-title">Thức ăn hạt</strong>
+              <p class="shop-card-stats">+15 Độ no • +5 Sức khỏe • +15 XP<br /><span class="shop-card-note">(Dùng cho nút CHO ĂN)</span></p>
+              <button class="buy-btn" data-item="food">10 Xu</button>
             </div>
-            <button class="buy-btn" data-item="grass">20 Xu</button>
-          </div>
-          <div class="shop-item">
-            <span class="shop-item-icon" aria-hidden="true">💊</span>
-            <div>
-              <strong>Thuốc bổ Vitamin</strong>
-              <p>+30 Sức khỏe, +40 XP</p>
+            <div class="shop-item-card">
+              <span class="shop-owned-tag" data-shop-qty="grass">Đang có: 0</span>
+              <div class="shop-card-thumb">
+                <img src="assets/items/grass.png" alt="Cỏ tươi" />
+              </div>
+              <strong class="shop-card-title">Cỏ tươi</strong>
+              <p class="shop-card-stats">+25 Độ no • +30 XP</p>
+              <button class="buy-btn" data-item="grass">20 Xu</button>
             </div>
-            <button class="buy-btn" data-item="vitamin">35 Xu</button>
-          </div>
-          <div class="shop-item">
-            <span class="shop-item-icon" aria-hidden="true">⚽</span>
-            <div>
-              <strong>Bóng đồ chơi</strong>
-              <p>+30 Tinh thần, +50 XP</p>
+            <div class="shop-item-card">
+              <span class="shop-owned-tag" data-shop-qty="vitamin">Đang có: 0</span>
+              <div class="shop-card-thumb">
+                <img src="assets/items/vitamin.png" alt="Thuốc bổ Vitamin" />
+              </div>
+              <strong class="shop-card-title">Thuốc bổ Vitamin</strong>
+              <p class="shop-card-stats">+30 Sức khỏe • +40 XP</p>
+              <button class="buy-btn" data-item="vitamin">35 Xu</button>
             </div>
-            <button class="buy-btn" data-item="ball">30 Xu</button>
+            <div class="shop-item-card">
+              <span class="shop-owned-tag" data-shop-qty="ball">Đang có: 0</span>
+              <div class="shop-card-thumb">
+                <img src="assets/items/ball.png" alt="Bóng đồ chơi" />
+              </div>
+              <strong class="shop-card-title">Bóng đồ chơi</strong>
+              <p class="shop-card-stats">+30 Tinh thần • +50 XP</p>
+              <button class="buy-btn" data-item="ball">30 Xu</button>
+            </div>
           </div>
         </div>
         <div id="shop-decor" class="shop-decor" hidden>
           <div id="shop-decor-categories" class="shop-subtabs" role="group" aria-label="Danh mục trang trí">
             <button type="button" class="shop-subtab" aria-controls="shop-landscapes" aria-pressed="true">Phong cảnh</button>
             <button type="button" class="shop-subtab" aria-controls="shop-objects" aria-pressed="false">Đồ vật</button>
+            <button type="button" class="shop-subtab" aria-controls="shop-skins" aria-pressed="false">Trang phục</button>
           </div>
           <p id="shop-decor-feedback" class="shop-feedback" role="alert" hidden></p>
           <div id="shop-landscapes" class="shop-scroll shop-choice-grid" role="group" aria-label="Phong cảnh"></div>
           <div id="shop-objects" class="shop-scroll shop-choice-grid shop-object-grid" role="group" aria-label="Đồ vật" hidden></div>
+          <div id="shop-skins" class="shop-scroll shop-choice-grid shop-object-grid" role="group" aria-label="Trang phục thú cưng" hidden></div>
         </div>
       </div>
     </div>
   </div>
 
-  <script type="module" src="js/main.js"></script>
+  <!-- MODAL TÚI ĐỒ (KHO ĐỒ) -->
+  <div id="modal-bag" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="bag-title" tabindex="-1">
+    <div class="modal-box shop-modal-box bag-modal-box">
+      <div class="modal-header">
+        <h3 id="bag-title">Túi đồ của bạn</h3>
+        <button class="modal-close" data-close="modal-bag" aria-label="Đóng túi đồ">✕</button>
+      </div>
+      <div class="modal-body shop-body">
+        <div id="bag-categories" class="shop-tabs" role="group" aria-label="Danh mục túi đồ">
+          <button type="button" class="shop-tab" aria-controls="bag-items-panel" aria-pressed="true">🎒 Vật phẩm</button>
+          <button type="button" class="shop-tab" aria-controls="bag-decor-panel" aria-pressed="false">🪵 Trang trí đã có</button>
+        </div>
+        <div id="bag-items-panel" class="bag-items-panel">
+          <p id="bag-feedback" class="shop-feedback" role="alert" hidden></p>
+          <div class="bag-workspace">
+            <div class="bag-inventory-pane">
+              <div id="bag-item-filters" class="bag-filter-pills" role="group" aria-label="Lọc vật phẩm">
+                <button type="button" class="bag-filter-pill" data-filter="all" aria-pressed="true">Tất cả</button>
+                <button type="button" class="bag-filter-pill" data-filter="food" aria-pressed="false">Thức ăn</button>
+                <button type="button" class="bag-filter-pill" data-filter="medicine" aria-pressed="false">Thuốc</button>
+                <button type="button" class="bag-filter-pill" data-filter="toy" aria-pressed="false">Đồ chơi</button>
+              </div>
+              <div id="bag-items-grid" class="bag-slot-grid" role="listbox" aria-label="Danh sách ô vật phẩm"></div>
+              <div class="bag-capacity-bar">
+                <span id="bag-capacity-text">Sức chứa: 0 / 100</span>
+              </div>
+            </div>
+            <aside class="bag-detail-card" aria-live="polite">
+              <div class="bag-detail-thumb">
+                <img id="bag-detail-img" src="assets/items/food.png" alt="Thức ăn hạt" />
+              </div>
+              <strong id="bag-detail-name" class="bag-detail-name">Thức ăn hạt</strong>
+              <span id="bag-detail-qty" class="bag-detail-qty">Số lượng: 0</span>
+              <ul id="bag-detail-stats" class="bag-detail-stats"></ul>
+              <p id="bag-detail-note" class="bag-detail-note" hidden></p>
+              <button type="button" id="bag-detail-use-btn" class="buy-btn bag-detail-use-btn">🥣 CHO ĂN</button>
+              <button type="button" id="bag-detail-shop-link" class="bag-detail-shop-link">🛒 Mua thêm tại Cửa hàng</button>
+            </aside>
+          </div>
+          <button type="button" id="bag-shop-shortcut" class="bag-footer-shop-btn">🛒 Đến Cửa hàng mua thêm vật phẩm</button>
+        </div>
+        <div id="bag-decor-panel" class="shop-decor" hidden>
+          <div id="bag-decor-categories" class="shop-subtabs" role="group" aria-label="Trang trí trong túi">
+            <button type="button" class="shop-subtab" aria-controls="bag-landscapes" aria-pressed="true">Phong cảnh</button>
+            <button type="button" class="shop-subtab" aria-controls="bag-objects" aria-pressed="false">Đồ vật</button>
+            <button type="button" class="shop-subtab" aria-controls="bag-skins" aria-pressed="false">Trang phục</button>
+          </div>
+          <p id="bag-decor-feedback" class="shop-feedback" role="alert" hidden></p>
+          <div id="bag-landscapes" class="shop-scroll shop-choice-grid" role="group" aria-label="Phong cảnh đã sở hữu"></div>
+          <div id="bag-objects" class="shop-scroll shop-choice-grid shop-object-grid" role="group" aria-label="Đồ vật đã sở hữu" hidden></div>
+          <div id="bag-skins" class="shop-scroll shop-choice-grid shop-object-grid" role="group" aria-label="Trang phục đã sở hữu" hidden></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL ĐIỂM DANH (Dùng chung cho Điểm danh 30 ngày & Sự kiện 7 ngày) -->
+  <div id="modal-checkin" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="checkin-title" tabindex="-1">
+    <div class="modal-box checkin-modal-box">
+      <div class="modal-header">
+        <h3 id="checkin-title">Điểm danh</h3>
+        <button class="modal-close" data-close="modal-checkin" aria-label="Đóng điểm danh">✕</button>
+      </div>
+      <div class="modal-body checkin-body">
+        <p id="checkin-feedback" class="shop-feedback" role="alert" hidden></p>
+
+        <div id="checkin-panel-7" class="checkin-scroll" hidden>
+          <div id="checkin-grid-7" class="checkin-grid-7"></div>
+        </div>
+
+        <div id="checkin-panel-30" class="checkin-scroll">
+          <div id="checkin-grid-30" class="checkin-grid-30"></div>
+        </div>
+
+        <div class="checkin-footer">
+          <button type="button" id="btn-checkin-claim" class="checkin-claim-btn">ĐIỂM DANH</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js?v=8"></script>
 </body>
 </html>

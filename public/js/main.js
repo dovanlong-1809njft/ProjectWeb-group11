@@ -1,12 +1,13 @@
-import { GameState } from "./gameState.js";
-import { PetScene3D } from "./scene3d.js";
-import { GameUI } from "./ui.js";
-import { ZoomController } from "./zoomControl.js";
-import { FarmRunnerGame } from "./farmRunner.js";
-import { FarmMemoryGame } from "./farmMemory.js";
-import { FarmCatcherGame } from "./farmCatcher.js";
-import { FarmFlappyGame } from "./farmFlappy.js";
-import { setupShopDecor } from "./shop.js";
+import { GameState } from "./gameState.js?v=7";
+import { PetScene3D } from "./scene3d.js?v=7";
+import { GameUI } from "./ui.js?v=7";
+import { ZoomController } from "./zoomControl.js?v=4";
+import { FarmRunnerGame } from "./farmRunner.js?v=7";
+import { FarmMemoryGame } from "./farmMemory.js?v=7";
+import { FarmCatcherGame } from "./farmCatcher.js?v=7";
+import { FarmFlappyGame } from "./farmFlappy.js?v=7";
+import { setupBagModal, setupShopDecor } from "./shop.js?v=8";
+import { setupCheckinModal } from "./checkin.js?v=7";
 
 const state = new GameState();
 
@@ -20,6 +21,13 @@ if (!state.hasProfile()) {
   try {
     scene3d = new PetScene3D(document.getElementById("canvas-container"), {
       onStatusChange: (msg, hidden) => ui.setModelStatus(msg, hidden),
+      onPetTap: () => {
+        ui.showPetIconFx("❤️", { variant: "love", offsetX: -18, offsetY: -36 });
+        ui.showPetIconFx("✨", { variant: "star", offsetX: 22, offsetY: -24 });
+      },
+      onSleepFx: () => {
+        ui.showPetIconFx("Zzz", { variant: "sleep", offsetX: 22, offsetY: -52 });
+      },
     });
   } catch {
     ui.setModelStatus("Trình duyệt không mở được WebGL. Bạn vẫn có thể chăm sóc thú cưng.");
@@ -30,6 +38,7 @@ if (!state.hasProfile()) {
   const refreshAll = () => {
     const snapshot = state.getSnapshot();
     ui.render(snapshot);
+    scene3d?.setEnvironmentState(snapshot);
     scene3d?.setPetModel(snapshot.petType, snapshot.petStage);
   };
 
@@ -144,7 +153,7 @@ if (!state.hasProfile()) {
     const check = state.canPlayMinigame();
     if (!check.ok) {
       closeRunner();
-      ui.spawnFloatingText(check.message);
+      ui.showFlyText(check.message);
       return;
     }
     if (!runnerReady || !farmRunner.startRun()) return;
@@ -152,26 +161,44 @@ if (!state.hasProfile()) {
     runnerStage.focus({ preventScroll: true });
   }
 
-  function leaveRunner() {
-    const res = claimPendingReward();
-    closeRunner();
-    if (res) {
-      ui.spawnFloatingText(res.fxText);
-      scene3d?.triggerBounce(res.evolved ? 1.5 : 1.25);
+  function showPetActionFx(res, fallbackAction = "bounce") {
+    if (!res) return;
+    if (res.fxText) ui.showFlyText(res.fxText);
+    if (res.evolved) {
+      scene3d?.playLevelUpEffect();
+      ui.showPetIconFx("⭐", { variant: "star", offsetX: -20, offsetY: -40 });
+    } else if (fallbackAction === "eat") {
+      scene3d?.playEatEffect();
+    } else if (fallbackAction === "bounce") {
+      scene3d?.playJumpEffect(1.25);
+    } else if (fallbackAction === "play") {
+      scene3d?.playJumpEffect(1.15);
     }
   }
 
-  // Nút FEED
-  document.getElementById("btn-feed").addEventListener("click", () => {
-    const res = state.feed();
-    if (!res.ok) {
-      ui.spawnFloatingText(res.message);
+  function leaveRunner() {
+    const res = claimPendingReward();
+    closeRunner();
+    showPetActionFx(res, "bounce");
+  }
+
+  // Nút FEED (tiêu thụ 1 phần Thức ăn hạt / Cỏ tươi từ Túi đồ, không khóa 20s)
+  let feedInFlight = false;
+  document.getElementById("btn-feed").addEventListener("click", async () => {
+    if (feedInFlight) return;
+    feedInFlight = true;
+    try {
+      const res = await state.feed();
+      if (!res.ok) {
+        ui.showFlyText(res.message);
+        refreshAll();
+        return;
+      }
+      showPetActionFx(res, "eat");
       refreshAll();
-      return;
+    } finally {
+      feedInFlight = false;
     }
-    ui.spawnFloatingText(res.fxText);
-    scene3d?.triggerBounce(res.evolved ? 1.5 : 1.0);
-    refreshAll();
   });
 
   // Nút PLAY -> mở Cửa sổ Chọn Mini-game & Bảng xếp hạng
@@ -193,7 +220,7 @@ if (!state.hasProfile()) {
 
     leaderboardListEl.innerHTML = `<p class="leaderboard-empty">Đang tải bảng xếp hạng...</p>`;
     try {
-      await state.flushPendingSave();
+      await state.waitSaveDone();
       const response = await fetch("/api/leaderboard", { credentials: "same-origin" });
       const body = await response.json();
       if (!response.ok || !body?.ok || !body.leaderboard) {
@@ -235,10 +262,18 @@ if (!state.hasProfile()) {
     loadLeaderboard(true);
   });
 
-  playButton.addEventListener("click", (event) => {
+  function openPlayHub(opener) {
     refreshAll();
     switchHubTab("games");
-    ui.toggleModal(HUB_MODAL, true, event.currentTarget);
+    ui.toggleModal(HUB_MODAL, true, opener);
+  }
+
+  playButton.addEventListener("click", (event) => {
+    openPlayHub(event.currentTarget);
+  });
+
+  document.getElementById("btn-earn-coins")?.addEventListener("click", (event) => {
+    openPlayHub(event.currentTarget);
   });
 
   // Chọn Mini-game: Nông Trại Vượt Rào
@@ -246,7 +281,7 @@ if (!state.hasProfile()) {
     const check = state.canPlayMinigame();
     ui.toggleModal(HUB_MODAL, false);
     if (!check.ok) {
-      ui.spawnFloatingText(check.message);
+      ui.showFlyText(check.message);
       return;
     }
 
@@ -270,7 +305,7 @@ if (!state.hasProfile()) {
     const check = state.canPlayMinigame();
     if (!check.ok) {
       closeRunner();
-      ui.spawnFloatingText(check.message);
+      ui.showFlyText(check.message);
       return;
     }
     prepareRunner(true);
@@ -420,17 +455,14 @@ if (!state.hasProfile()) {
   function leaveCatcherGame() {
     const res = claimPendingCatcherReward();
     closeCatcherGame();
-    if (res) {
-      ui.spawnFloatingText(res.fxText);
-      scene3d?.triggerBounce(res.evolved ? 1.5 : 1.25);
-    }
+    showPetActionFx(res, "bounce");
   }
 
   document.getElementById("btn-launch-catcher").addEventListener("click", () => {
     const check = state.canPlayMinigame();
     ui.toggleModal(HUB_MODAL, false);
     if (!check.ok) {
-      ui.spawnFloatingText(check.message);
+      ui.showFlyText(check.message);
       return;
     }
 
@@ -444,7 +476,7 @@ if (!state.hasProfile()) {
     catcherHighScoreEl.textContent = String(snap.catcherHighScore);
     catcherResultOverlay.classList.add("hidden");
     catcherStartOverlay.classList.remove("hidden");
-    farmCatcher.open(snap.petType);
+    farmCatcher.open(snap.petType, snap.petStage);
     ui.toggleModal(CATCHER_MODAL, true, playButton);
   });
 
@@ -452,7 +484,7 @@ if (!state.hasProfile()) {
     const check = state.canPlayMinigame();
     if (!check.ok) {
       closeCatcherGame();
-      ui.spawnFloatingText(check.message);
+      ui.showFlyText(check.message);
       return;
     }
     catcherStartOverlay.classList.add("hidden");
@@ -465,7 +497,7 @@ if (!state.hasProfile()) {
     const check = state.canPlayMinigame();
     if (!check.ok) {
       closeCatcherGame();
-      ui.spawnFloatingText(check.message);
+      ui.showFlyText(check.message);
       return;
     }
     const snap = state.getSnapshot();
@@ -473,7 +505,7 @@ if (!state.hasProfile()) {
     catcherHighScoreEl.textContent = String(snap.catcherHighScore);
     catcherResultOverlay.classList.add("hidden");
     catcherStageEl.focus({ preventScroll: true });
-    farmCatcher.open(snap.petType);
+    farmCatcher.open(snap.petType, snap.petStage);
     farmCatcher.startRound();
   });
 
@@ -585,7 +617,7 @@ if (!state.hasProfile()) {
     const check = state.canPlayMinigame();
     if (!check.ok) {
       closeFlappy();
-      ui.spawnFloatingText(check.message);
+      ui.showFlyText(check.message);
       return;
     }
     if (!flappyReady || !farmFlappy.startRun()) return;
@@ -596,17 +628,14 @@ if (!state.hasProfile()) {
   function leaveFlappy() {
     const res = claimPendingFlappyReward();
     closeFlappy();
-    if (res) {
-      ui.spawnFloatingText(res.fxText);
-      scene3d?.triggerBounce(res.evolved ? 1.5 : 1.25);
-    }
+    showPetActionFx(res, "bounce");
   }
 
   document.getElementById("btn-launch-flappy").addEventListener("click", () => {
     const check = state.canPlayMinigame();
     ui.toggleModal(HUB_MODAL, false);
     if (!check.ok) {
-      ui.spawnFloatingText(check.message);
+      ui.showFlyText(check.message);
       return;
     }
 
@@ -628,7 +657,7 @@ if (!state.hasProfile()) {
     const check = state.canPlayMinigame();
     if (!check.ok) {
       closeFlappy();
-      ui.spawnFloatingText(check.message);
+      ui.showFlyText(check.message);
       return;
     }
     prepareFlappy(true);
@@ -637,18 +666,26 @@ if (!state.hasProfile()) {
   document.getElementById("btn-flappy-claim").addEventListener("click", leaveFlappy);
   document.getElementById("btn-exit-flappy").addEventListener("click", leaveFlappy);
 
-  // Nút SHOP
+  // Nút SHOP & TÚI ĐỒ
   const shopFeedback = document.getElementById("shop-feedback");
   const shopDecorFeedback = document.getElementById("shop-decor-feedback");
+  const bagFeedback = document.getElementById("bag-feedback");
+  const bagDecorFeedback = document.getElementById("bag-decor-feedback");
+
   const updateShopDecor = setupShopDecor(state, {
     onSuccess: (res) => {
-      shopDecorFeedback.hidden = true;
-      shopDecorFeedback.textContent = "";
       refreshAll();
-      if (res.unlocked && res.chargedCoins > 0) {
-        ui.spawnFloatingText(`Đã mở khóa! -${res.chargedCoins} Xu`);
+      updateShopDecor();
+      let msg = "Đã cập nhật trang trí!";
+      if (res.unlocked && res.chargedDiamonds > 0) {
+        msg = `Đã mở khóa và áp dụng! (-${res.chargedDiamonds} 💎)`;
+      } else if ("equippedSkin" in res) {
+        msg = res.equippedSkin ? "Đã mặc trang phục mới!" : "Đã tháo trang phục về thú gốc!";
+      } else if (res.unlocked === false) {
+        msg = "Đã áp dụng thay đổi!";
       }
-      ui.toggleModal("modal-shop", false);
+      shopDecorFeedback.hidden = false;
+      shopDecorFeedback.textContent = msg;
     },
     onError: (message) => {
       shopDecorFeedback.hidden = false;
@@ -657,28 +694,122 @@ if (!state.hasProfile()) {
     },
   });
 
-  document.getElementById("btn-shop").addEventListener("click", (event) => {
+  // Modal Điểm danh (30 ngày ở nút ĐIỂM DANH, Sự kiện 7 ngày ở Banner góc trên phải)
+  const openCheckinModal = async (mode, opener) => {
+    await checkinCtrl.refresh(mode);
+    ui.toggleModal("modal-checkin", true, opener);
+  };
+
+  const checkinCtrl = setupCheckinModal(state, {
+    onClaimSuccess: (res) => {
+      refreshAll();
+      const diamonds = res.reward?.diamonds || 0;
+      const msg = diamonds > 0
+        ? `+${diamonds} 💎 Điểm danh!`
+        : `🎉 ${res.reward?.label || "Đã nhận quà điểm danh!"}`;
+      ui.showFlyText(msg);
+    },
+    onOpenMode: (mode, opener) => {
+      openCheckinModal(mode, opener);
+    },
+  });
+
+  document.getElementById("btn-checkin")?.addEventListener("click", (event) => {
+    openCheckinModal("month30", event.currentTarget);
+  });
+
+  document.getElementById("btn-earn-diamonds")?.addEventListener("click", (event) => {
+    openCheckinModal("month30", event.currentTarget);
+  });
+
+  checkinCtrl.refresh();
+
+  const openShopModal = (opener) => {
     shopFeedback.hidden = true;
     shopFeedback.textContent = "";
     shopDecorFeedback.hidden = true;
     shopDecorFeedback.textContent = "";
     updateShopDecor();
-    ui.toggleModal("modal-shop", true, event.currentTarget);
+    ui.toggleModal("modal-shop", true, opener);
+  };
+
+  let bagUseInFlight = false;
+  const updateBagModal = setupBagModal(state, {
+    onUseItem: async (itemId) => {
+      if (bagUseInFlight) return;
+      bagUseInFlight = true;
+      try {
+        const res = await state.useInventoryItem(itemId);
+        if (!res.ok) {
+          bagFeedback.hidden = false;
+          bagFeedback.textContent = res.message;
+          return;
+        }
+        bagFeedback.hidden = true;
+        bagFeedback.textContent = "";
+        ui.toggleModal("modal-bag", false);
+        showPetActionFx(res, itemId === "ball" ? "play" : "eat");
+        refreshAll();
+      } finally {
+        bagUseInFlight = false;
+      }
+    },
+    onDecorSuccess: (res) => {
+      refreshAll();
+      updateBagModal();
+      let msg = "Đã áp dụng trang trí!";
+      if ("equippedSkin" in (res || {})) {
+        msg = res.equippedSkin ? "Đã mặc trang phục mới!" : "Đã tháo trang phục về thú gốc!";
+      }
+      bagDecorFeedback.hidden = false;
+      bagDecorFeedback.textContent = msg;
+    },
+    onDecorError: (message) => {
+      bagDecorFeedback.hidden = false;
+      bagDecorFeedback.textContent = message;
+    },
+    onOpenShop: () => {
+      const bagBtn = document.getElementById("btn-bag");
+      ui.toggleModal("modal-bag", false);
+      openShopModal(bagBtn);
+    },
   });
 
-  document.querySelectorAll(".buy-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const res = state.buyItem(btn.dataset.item);
-      if (!res.ok) {
+  document.getElementById("btn-bag").addEventListener("click", (event) => {
+    bagFeedback.hidden = true;
+    bagFeedback.textContent = "";
+    bagDecorFeedback.hidden = true;
+    bagDecorFeedback.textContent = "";
+    updateBagModal();
+    ui.toggleModal("modal-bag", true, event.currentTarget);
+  });
+
+  document.getElementById("btn-shop").addEventListener("click", (event) => {
+    openShopModal(event.currentTarget);
+  });
+
+  let buyInFlight = false;
+  document.querySelectorAll(".buy-btn[data-item]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      if (buyInFlight) return;
+      buyInFlight = true;
+      try {
+        const itemId = btn.dataset.item;
+        const res = await state.buyItem(itemId);
+        if (!res.ok) {
+          shopFeedback.hidden = false;
+          shopFeedback.textContent = res.message;
+          shopFeedback.scrollIntoView({ block: "nearest" });
+          return;
+        }
         shopFeedback.hidden = false;
-        shopFeedback.textContent = res.message;
-        shopFeedback.scrollIntoView({ block: "nearest" });
-        return;
+        shopFeedback.textContent = `${res.fxText} (Đang có: ${res.quantity})`;
+        ui.showFlyText(res.fxText);
+        refreshAll();
+        updateShopDecor();
+      } finally {
+        buyInFlight = false;
       }
-      ui.toggleModal("modal-shop", false);
-      ui.spawnFloatingText(res.fxText);
-      scene3d?.triggerBounce(res.evolved ? 1.5 : 1.15);
-      refreshAll();
     });
   });
 
@@ -687,7 +818,7 @@ if (!state.hasProfile()) {
     btn.addEventListener("click", async () => {
       const res = await state.adminSetTime({ timeMode: btn.dataset.timeMode });
       if (!res.ok) {
-        ui.spawnFloatingText(res.message);
+        ui.showFlyText(res.message);
         return;
       }
       refreshAll();
@@ -699,7 +830,7 @@ if (!state.hasProfile()) {
       const minutes = Number(btn.dataset.adminMinutes);
       const res = await state.adminSetTime({ timeMode: "auto", gameMinutes: minutes });
       if (!res.ok) {
-        ui.spawnFloatingText(res.message);
+        ui.showFlyText(res.message);
         return;
       }
       refreshAll();
@@ -707,27 +838,71 @@ if (!state.hasProfile()) {
   });
 
   document.getElementById("btn-admin-coins").addEventListener("click", async () => {
-    const res = await state.adminGrant({ coins: 200 });
+    const res = await state.adminGiveReward({ coins: 200 });
     if (res.ok) {
       refreshAll();
-      ui.spawnFloatingText("+200 Xu (Admin)");
+      ui.showFlyText("+200 Xu (Admin)");
     }
   });
 
-  document.getElementById("btn-admin-xp").addEventListener("click", async () => {
-    const res = await state.adminGrant({ xp: 500 });
+  document.getElementById("btn-admin-diamonds")?.addEventListener("click", async () => {
+    const res = await state.adminGiveReward({ diamonds: 20 });
     if (res.ok) {
       refreshAll();
-      ui.spawnFloatingText(res.evolved ? "NÂNG CẤP LEVEL 2!" : "+500 XP (Admin)");
-      if (res.evolved) scene3d?.triggerBounce(1.5);
+      ui.showFlyText("+20 💎 (Admin)");
+    }
+  });
+
+  document.getElementById("btn-admin-checkin-next")?.addEventListener("click", async () => {
+    const res = await state.adminAdvanceCheckinDay();
+    if (res.ok) {
+      await checkinCtrl.refresh();
+      ui.showFlyText("Đã chuyển sang ngày điểm danh tiếp!");
+    }
+  });
+
+  document.getElementById("btn-admin-reset-game")?.addEventListener("click", async () => {
+    const confirmed = window.confirm(
+      "Bạn có chắc muốn reset toàn bộ game về trạng thái ban đầu (Cấp 1, 100 Xu, 5 Kim cương, Túi đồ mặc định, xóa Điểm danh & kỷ lục) để demo lại từ đầu?"
+    );
+    if (!confirmed) return;
+
+    const res = await state.adminResetGame();
+    if (!res.ok) {
+      ui.showFlyText(res.message || "Không thể reset game.");
+      return;
+    }
+    cachedLeaderboard = null;
+    [shopFeedback, shopDecorFeedback, bagFeedback, bagDecorFeedback].forEach((el) => {
+      if (el) {
+        el.hidden = true;
+        el.textContent = "";
+      }
+    });
+    await checkinCtrl.refresh();
+    updateShopDecor();
+    updateBagModal();
+    refreshAll();
+    ui.toggleModal("modal-settings", false);
+    ui.showFlyText("Đã reset game về trạng thái ban đầu!");
+  });
+
+  document.getElementById("btn-admin-xp").addEventListener("click", async () => {
+    const res = await state.adminGiveReward({ xp: 500 });
+    if (res.ok) {
+      refreshAll();
+      showPetActionFx(
+        { evolved: res.evolved, fxText: res.evolved ? "NÂNG CẤP LEVEL 2!" : "+500 XP (Admin)" },
+        "none"
+      );
     }
   });
 
   document.getElementById("btn-admin-reset").addEventListener("click", async () => {
-    const res = await state.adminGrant({ resetStats: true });
+    const res = await state.adminGiveReward({ resetStats: true });
     if (res.ok) {
       refreshAll();
-      ui.spawnFloatingText("Đã hồi đầy chỉ số!");
+      ui.showFlyText("Đã hồi đầy chỉ số!");
     }
   });
 
@@ -759,12 +934,14 @@ if (!state.hasProfile()) {
   // Bộ đếm thời gian: 1 giây thực tế = 1 phút game (24 phút thực = 24 giờ game)
   setInterval(() => {
     state.advanceGameMinute();
-    ui.renderClock(state.getSnapshot());
+    const snap = state.getSnapshot();
+    ui.renderClock(snap);
+    scene3d?.setEnvironmentState(snap);
   }, 1000);
 
   // Giảm chỉ số theo thời gian (mỗi 20 giây)
   setInterval(() => {
-    state.tickDecay();
+    state.dropStatsOverTime();
     refreshAll();
   }, 20000);
 

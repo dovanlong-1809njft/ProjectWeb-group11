@@ -1,5 +1,5 @@
 const ZOOM_LEVELS = [50, 75, 100];
-const DEFAULT_ZOOM = 75;
+const DEFAULT_ZOOM = 100;
 const STORAGE_ZOOM_KEY = "pet_game_zoom_level";
 
 export class ZoomController {
