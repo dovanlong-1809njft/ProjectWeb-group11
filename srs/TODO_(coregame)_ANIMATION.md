@@ -1,6 +1,6 @@
 # Kế hoạch bổ sung Animation — Nông Trại Thú Ảo 3D
 
-> Ghi chú trạng thái model hiện tại: Cả 4 file `.glb` trong `public/assets/models/` (`cow_lv1.glb`, `cow_lv2.glb`, `corgi.glb`, `cat.glb`) đều là mesh đơn tĩnh (`meshes=1`, `skins=0`, `animations=0`), chưa gắn xương. Toàn bộ các hạng mục dưới đây dùng **animation tự sinh (Procedural + Particles + CSS)** nên không cần file ngoài và giữ nguyên FPS ổn định.
+> Ghi chú trạng thái model hiện tại: Cả 4 file `.glb` trong `public/assets/models/` (`cow_lv1.glb`, `cow_lv2.glb`, `corgi.glb`, `cat.glb`) đã được rig 28 khớp (`quadruped_chibi` / `quadruped`), bake 7 clip animation (`Creature_Idle`, `Creature_Walk`, `Creature_Trot`, `Creature_Eat`, `Creature_Sleep`, `Creature_Jump`, `Creature_Hit`) và xuất tối ưu Web (`WebP 1024px`, ~`2.6 MB`/file) qua `Local3DAnimator`, kết hợp cùng hiệu ứng Procedural, Particles và CSS trong Three.js để giữ FPS ổn định.
 
 ---
 
@@ -22,21 +22,21 @@
 ## 2. Danh sách công việc cần triển khai
 
 ### A. Sân chơi chính (`public/js/scene3d.js`, `public/js/decorCatalog.js`)
-- [ ] **Idle Wander theo vùng Map (`walkBounds`):** Đứng thở → nhìn quanh → nhún nhảy đi lòng vòng nhẹ trong giới hạn `X/Z` của từng map (co biên `X` theo `camera.aspect` trên màn hình hẹp; tạm dừng khi kéo xoay, ăn, hoặc ban đêm).
-- [ ] **Trạng thái theo chỉ số & ngày/đêm:**
-  - [ ] Đói / Mệt (`Độ no < 25` hoặc `Sức khỏe < 35`): cúi nhẹ người về trước, thở chậm.
-  - [ ] Ban đêm (`night`): nghiêng đầu ngủ gật + hiệu ứng chữ `Zzz` bay lên trên sân.
-  - [ ] Vui (`Tinh thần >= 80`): thỉnh thoảng nhún vui, xoay ngó quanh sân.
-- [ ] **Vuốt ve trực tiếp (Click/Chạm vào thú):** Lắc người đàn hồi + hiệu ứng tim `❤️` / sao `✨` bay lên.
-- [ ] **Hành động FEED / SHOP:** Thú gật đầu gặm cỏ 2–3 nhịp khi ăn (tách riêng khỏi động tác nhảy khi chơi bóng).
-- [ ] **Tiến hóa Level 2:** Xoay `360°` + co giãn mượt + hạt sao bung sáng khi lên Lv.2.
-- [ ] **Bóng đổ theo độ cao:** Bóng dưới chân tự thu nhỏ khi thú nhảy cao và nở ra khi tiếp đất.
+- [x] **Idle Wander theo vùng Map (`walkBounds`):** Đứng thở → nhìn quanh → nhún nhảy đi lòng vòng nhẹ trong giới hạn `X/Z` của từng map (co biên `X` theo `camera.aspect` trên màn hình hẹp; tạm dừng khi kéo xoay, ăn, hoặc ban đêm).
+- [x] **Trạng thái theo chỉ số & ngày/đêm:**
+  - [x] Đói / Mệt (`Độ no < 25` hoặc `Sức khỏe < 35`): cúi nhẹ người về trước, thở chậm.
+  - [x] Ban đêm (`night`): nghiêng đầu ngủ gật + hiệu ứng chữ `Zzz` bay lên trên sân.
+  - [x] Vui (`Tinh thần >= 80`): thỉnh thoảng nhún vui, xoay ngó quanh sân.
+- [x] **Vuốt ve trực tiếp (Click/Chạm vào thú):** Lắc người đàn hồi + hiệu ứng tim `❤️` / sao `✨` bay lên.
+- [x] **Hành động FEED / SHOP:** Thú gật đầu gặm cỏ 2–3 nhịp khi ăn (tách riêng khỏi động tác nhảy khi chơi bóng).
+- [x] **Tiến hóa Level 2:** Xoay `360°` + co giãn mượt + hạt sao bung sáng khi lên Lv.2.
+- [x] **Bóng đổ theo độ cao:** Bóng dưới chân tự thu nhỏ khi thú nhảy cao và nở ra khi tiếp đất.
 
 ### B. Mini-game *Nông Trại Vượt Rào* (`public/js/farmRunner.js`)
-- [ ] **Squash & Stretch:** Kéo dãn dọc khi bật nhảy (`scaleY ~ 1.14`), nén dẹt nhẹ lúc tiếp đất (`scaleY ~ 0.86`) + 3–4 hạt bụi đất nhỏ phía sau chân.
-- [ ] **Ăn xu:** Đồng xu phóng to, xoay nhanh và mờ dần bay lên thay vì biến mất đột ngột.
-- [ ] **Va chạm Game Over:** Thú khựng và nghiêng đổ nhẹ ra sau khi đâm chướng ngại vật.
+- [x] **Squash & Stretch:** Kéo dãn dọc khi bật nhảy (`scaleY ~ 1.14`), nén dẹt nhẹ lúc tiếp đất (`scaleY ~ 0.86`) + 3–4 hạt bụi đất nhỏ phía sau chân.
+- [x] **Ăn xu:** Đồng xu phóng to, xoay nhanh và mờ dần bay lên thay vì biến mất đột ngột.
+- [x] **Va chạm Game Over:** Thú khựng và nghiêng đổ nhẹ ra sau khi đâm chướng ngại vật.
 
 ### C. Mini-game *Hứng Cỏ Vàng* & Giao diện (`public/js/farmCatcher.js`, `public/css/style.css`)
-- [ ] **Hứng Cỏ Vàng:** Thú nghiêng nhẹ theo hướng di chuyển trái/phải và nhún lên 1 nhịp khi hứng trúng cỏ vàng.
-- [ ] **UI Cảnh báo:** Thanh `Độ no` / `Sức khỏe` nhấp nháy cảnh báo nhẹ khi xuống mức thấp (`< 25%`).
+- [x] **Hứng Cỏ Vàng:** Thú nghiêng nhẹ theo hướng di chuyển trái/phải và nhún lên 1 nhịp khi hứng trúng cỏ vàng.
+- [x] **UI Cảnh báo:** Thanh `Độ no` / `Sức khỏe` nhấp nháy cảnh báo nhẹ khi xuống mức thấp (`< 25%`).

@@ -87,6 +87,14 @@ html, body {
   transition: transform 0.18s ease;
 }
 
+.top-badge a {
+  pointer-events: auto;
+}
+
+.top-badge a:hover {
+  text-decoration: underline !important;
+}
+
 .preview-status {
   position: absolute;
   top: 38%;

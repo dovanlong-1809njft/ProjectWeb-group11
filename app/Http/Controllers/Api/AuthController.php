@@ -9,8 +9,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 
+// Xử lý đăng ký, đăng nhập, đăng xuất và lấy thông tin tài khoản hiện tại
 class AuthController extends Controller
 {
+    // Đăng ký tài khoản mới và tự động đăng nhập luôn
     public function register(Request $request): JsonResponse
     {
         $displayName = trim((string) $request->input('displayName', ''));
@@ -67,6 +69,7 @@ class AuthController extends Controller
         ], 201);
     }
 
+    // Kiểm tra email/mật khẩu và đăng nhập bằng session Laravel
     public function login(Request $request): JsonResponse
     {
         $email = strtolower(trim((string) $request->input('email', '')));
@@ -114,6 +117,7 @@ class AuthController extends Controller
         ]);
     }
 
+    // Đăng xuất và xóa session hiện tại
     public function logout(Request $request): JsonResponse
     {
         Auth::logout();
@@ -123,6 +127,7 @@ class AuthController extends Controller
         return response()->json(['ok' => true]);
     }
 
+    // Trả về thông tin tài khoản đang đăng nhập (hoặc null nếu chưa đăng nhập)
     public function me(): JsonResponse
     {
         /** @var User|null $user */

@@ -1,13 +1,13 @@
-import { PET_CATALOG, STORAGE_KEYS } from "./petCatalog.js";
-import { loadAuthSession, logoutAccount } from "./authStorage.js";
-import { loadPlayerProfile, loadPlayerProgress, savePlayerProgress } from "./playerStorage.js";
-import { DECOR_OBJECTS, LANDSCAPES } from "./decorCatalog.js";
+import { PET_CATALOG, STORAGE_KEYS } from "./petCatalog.js?v=4";
+import { loadAuthSession, logoutAccount } from "./authStorage.js?v=4";
+import { loadPlayerProfile, loadPlayerProgress, savePlayerProgress } from "./playerStorage.js?v=4";
+import { DECOR_OBJECTS, LANDSCAPES, PET_SKINS } from "./decorCatalog.js?v=5";
 
 const clamp = (val, min, max) => Math.max(min, Math.min(max, val));
 const MINUTES_PER_GAME_DAY = 24 * 60;
-const FEED_COOLDOWN_MS = 20000;
 const CLOCK_SAVE_INTERVAL_MINUTES = 15;
 const TIME_MODES = ["auto", "day", "sunset", "night"];
+const INVENTORY_ITEMS = ["food", "grass", "vitamin", "ball"];
 const PLAYER_STATS = [
   "level",
   "xp",
@@ -22,6 +22,18 @@ const PLAYER_STATS = [
   "catcherHighScore",
   "flappyHighScore",
 ];
+
+function normalizeInventory(raw) {
+  if (!raw || typeof raw !== "object") {
+    return { food: 5, grass: 0, vitamin: 0, ball: 0 };
+  }
+  const out = {};
+  for (const code of INVENTORY_ITEMS) {
+    const val = Number(raw[code]);
+    out[code] = Number.isFinite(val) && val >= 0 ? Math.floor(val) : 0;
+  }
+  return out;
+}
 
 export class GameState {
   constructor() {
@@ -45,6 +57,7 @@ export class GameState {
       hunger: fromSave("hunger", 95, 0, 100),
       mood: fromSave("mood", 100, 0, 100),
       coins: fromSave("coins", 100),
+      diamonds: fromSave("diamonds", 5),
       lastFeedAt: fromSave("lastFeedAt", 0),
       runnerHighScore: fromSave("runnerHighScore", 0),
       memoryBestTime: fromSave("memoryBestTime", 0, 0, 60),
@@ -56,6 +69,8 @@ export class GameState {
       timeMode: TIME_MODES.includes(saved.timeMode) ? saved.timeMode : "auto",
       landscape: typeof saved.landscape === "string" && Object.hasOwn(LANDSCAPES, saved.landscape)
         ? saved.landscape : "meadow",
+      equippedSkin: typeof saved.equippedSkin === "string" && Object.hasOwn(PET_SKINS, saved.equippedSkin)
+        ? saved.equippedSkin : null,
       skyByTime: saved.skyByTime !== false,
       decorObjects: Array.isArray(saved.decorObjects)
         ? [...new Set(saved.decorObjects.filter((id) => typeof id === "string" && Object.hasOwn(DECOR_OBJECTS, id)))]
@@ -66,13 +81,18 @@ export class GameState {
       unlockedDecors: Array.isArray(saved.unlockedDecors)
         ? [...new Set(saved.unlockedDecors.filter((id) => Object.hasOwn(DECOR_OBJECTS, id)))]
         : [],
+      unlockedSkins: Array.isArray(saved.unlockedSkins)
+        ? [...new Set(saved.unlockedSkins.filter((id) => Object.hasOwn(PET_SKINS, id)))]
+        : [],
+      inventory: normalizeInventory(saved.inventory),
       uiTheme: localStorage.getItem(STORAGE_KEYS.THEME) === "dark" ? "dark" : "light",
     };
 
     this.shopCatalog = {
-      grass: { cost: 20, hunger: 25, health: 5, mood: 0, xp: 30, label: "+30 XP" },
-      vitamin: { cost: 35, hunger: 0, health: 30, mood: 5, xp: 40, label: "+40 XP" },
-      ball: { cost: 30, hunger: -5, health: 0, mood: 30, xp: 50, label: "+50 XP" },
+      food: { name: "Thức ăn hạt", icon: "🌾", image: "assets/items/food.png", category: "food", cost: 10, hunger: 15, health: 5, mood: 0, xp: 15, desc: "+15 Độ no, +5 Sức khỏe, +15 XP", label: "+15 Độ no • +15 XP" },
+      grass: { name: "Cỏ tươi", icon: "🌿", image: "assets/items/grass.png", category: "food", cost: 20, hunger: 25, health: 5, mood: 0, xp: 30, desc: "+25 Độ no, +5 Sức khỏe, +30 XP", label: "+25 Độ no • +30 XP" },
+      vitamin: { name: "Thuốc bổ Vitamin", icon: "💊", image: "assets/items/vitamin.png", category: "medicine", cost: 35, hunger: 0, health: 30, mood: 5, xp: 40, desc: "+30 Sức khỏe, +5 Tinh thần, +40 XP", label: "+30 Sức khỏe • +40 XP" },
+      ball: { name: "Bóng đồ chơi", icon: "⚽", image: "assets/items/ball.png", category: "toy", cost: 30, hunger: -5, health: 0, mood: 30, xp: 50, desc: "+30 Tinh thần, +50 XP", label: "+30 Tinh thần • +50 XP" },
     };
   }
 
@@ -105,7 +125,7 @@ export class GameState {
     this.pendingSavePromise = req;
   }
 
-  async flushPendingSave() {
+  async waitSaveDone() {
     await this.pendingSavePromise;
   }
 
@@ -128,6 +148,7 @@ export class GameState {
     this.data.hunger = toInt(p.hunger, this.data.hunger, 0, 100);
     this.data.mood = toInt(p.mood, this.data.mood, 0, 100);
     this.data.coins = toInt(p.coins, this.data.coins, 0);
+    this.data.diamonds = toInt(p.diamonds, this.data.diamonds, 0);
     this.data.lastFeedAt = toInt(p.lastFeedAt, this.data.lastFeedAt, 0);
     this.data.gameDay = toInt(p.gameDay, this.data.gameDay, 1);
     this.data.gameMinutes = toInt(p.gameMinutes, this.data.gameMinutes, 0, MINUTES_PER_GAME_DAY - 1);
@@ -142,6 +163,9 @@ export class GameState {
     if (typeof p.landscape === "string" && Object.hasOwn(LANDSCAPES, p.landscape)) {
       this.data.landscape = p.landscape;
     }
+    if (p.equippedSkin === null || (typeof p.equippedSkin === "string" && Object.hasOwn(PET_SKINS, p.equippedSkin))) {
+      this.data.equippedSkin = p.equippedSkin;
+    }
     if (Array.isArray(p.decorObjects)) {
       this.data.decorObjects = [...new Set(p.decorObjects.filter((id) => Object.hasOwn(DECOR_OBJECTS, id)))];
     }
@@ -154,6 +178,14 @@ export class GameState {
       this.data.unlockedDecors = [
         ...new Set(p.unlockedDecors.filter((id) => Object.hasOwn(DECOR_OBJECTS, id))),
       ];
+    }
+    if (Array.isArray(p.unlockedSkins)) {
+      this.data.unlockedSkins = [
+        ...new Set(p.unlockedSkins.filter((id) => Object.hasOwn(PET_SKINS, id))),
+      ];
+    }
+    if (p.inventory && typeof p.inventory === "object") {
+      this.data.inventory = normalizeInventory(p.inventory);
     }
     if (p.uiTheme === "dark" || p.uiTheme === "light") {
       this.data.uiTheme = p.uiTheme;
@@ -168,14 +200,19 @@ export class GameState {
         "timeMode",
         "skyByTime",
         "landscape",
+        "equippedSkin",
+        "diamonds",
         "decorObjects",
         "unlockedLandscapes",
         "unlockedDecors",
+        "unlockedSkins",
+        "inventory",
       ],
       { skipServer: true }
     );
   }
 
+  // Tải toàn bộ tiến độ nuôi thú mới nhất từ server Laravel /api/progress
   async syncFromServer() {
     if (!this.profile) return false;
     try {
@@ -206,10 +243,15 @@ export class GameState {
     return this.isAdmin() || this.data.unlockedDecors.includes(id);
   }
 
+  isSkinUnlocked(id) {
+    return this.isAdmin() || this.data.unlockedSkins.includes(id);
+  }
+
   hasProfile() {
     return Boolean(this.profile);
   }
 
+  // Gom toàn bộ dữ liệu hiện tại thành một gói để giao diện vẽ lại
   getSnapshot() {
     const hour = Math.floor(this.data.gameMinutes / 60);
     const minute = this.data.gameMinutes % 60;
@@ -218,16 +260,21 @@ export class GameState {
     const backgroundPeriod = this.data.timeMode === "auto" && !this.data.skyByTime ? "day" : activePeriod;
     const petInfo = PET_CATALOG[this.data.petType] || PET_CATALOG.cow;
     const petStage = this.getPetStage();
-    const feedCooldownSeconds = Math.ceil(this.getFeedCooldownRemainingMs() / 1000);
+    const inv = normalizeInventory(this.data.inventory);
+    const feedFoodCount = inv.food + inv.grass;
+    const totalBagItems = inv.food + inv.grass + inv.vitamin + inv.ball;
 
     return {
       ...this.data,
+      inventory: inv,
       decorObjects: [...this.data.decorObjects],
       unlockedLandscapes: [...this.data.unlockedLandscapes],
       unlockedDecors: [...this.data.unlockedDecors],
+      unlockedSkins: [...this.data.unlockedSkins],
       petStage,
       petStageName: petInfo.stageNames[petStage] || petInfo.name,
-      feedCooldownSeconds,
+      feedFoodCount,
+      totalBagItems,
       formattedTime: `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`,
       clockPeriod,
       activePeriod,
@@ -275,6 +322,7 @@ export class GameState {
     return true;
   }
 
+  // Admin chỉnh giờ hoặc khóa buổi (Ngày / Hoàng hôn / Đêm)
   async adminSetTime({ timeMode, gameMinutes }) {
     if (!this.isAdmin()) return { ok: false, message: "Chỉ Admin mới có quyền chỉnh giờ." };
     if (TIME_MODES.includes(timeMode)) this.data.timeMode = timeMode;
@@ -305,7 +353,8 @@ export class GameState {
     return { ok: true };
   }
 
-  async adminGrant({ coins = 0, xp = 0, resetStats = false }) {
+  // Admin tặng nhanh Xu, Kim cương, XP hoặc hồi đầy 100% chỉ số thú
+  async adminGiveReward({ coins = 0, diamonds = 0, xp = 0, resetStats = false }) {
     if (!this.isAdmin()) return { ok: false, message: "Chỉ Admin mới có quyền thao tác." };
 
     if (this.serverSyncEnabled) {
@@ -314,7 +363,7 @@ export class GameState {
         method: "POST",
         credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ petType: this.data.petType, coins, xp, resetStats }),
+        body: JSON.stringify({ petType: this.data.petType, coins, diamonds, xp, resetStats }),
       });
       const body = await response.json().catch(() => null);
       if (!response.ok || !body?.ok) {
@@ -325,6 +374,7 @@ export class GameState {
     }
 
     this.data.coins += coins;
+    this.data.diamonds += diamonds;
     let evolved = false;
     if (xp > 0) evolved = this.addXp(xp, { skipServer: true }).evolved;
     if (resetStats) {
@@ -332,14 +382,18 @@ export class GameState {
       this.data.hunger = 95;
       this.data.mood = 100;
       this.data.lastFeedAt = 0;
+      if ((this.data.inventory.food || 0) < 5) {
+        this.data.inventory.food = 5;
+      }
     }
-    this.#saveProgress(PLAYER_STATS, { skipServer: true });
+    this.#saveProgress([...PLAYER_STATS, "inventory"], { skipServer: true });
     return { ok: true, evolved };
   }
 
   async #unlockItem(itemType, itemCode, cost) {
     if (this.serverSyncEnabled) {
       try {
+        await this.waitSaveDone();
         const response = await fetch("/api/shop/unlock", {
           method: "POST",
           credentials: "same-origin",
@@ -351,27 +405,154 @@ export class GameState {
           return { ok: false, message: body?.message || "Không thể mở khóa mục này!" };
         }
         this.#applyServerProgress(body.progress);
-        return { ok: true, unlocked: true, chargedCoins: body.chargedCoins || 0 };
+        return { ok: true, unlocked: true, chargedDiamonds: body.chargedDiamonds || 0 };
       } catch {
         return { ok: false, message: "Lỗi kết nối máy chủ khi mở khóa!" };
       }
     }
 
-    if (this.data.coins < cost) {
-      return { ok: false, message: `Cần ${cost} Xu để mở khóa!` };
+    if (this.data.diamonds < cost) {
+      return { ok: false, message: `Cần ${cost} Kim cương để mở khóa!` };
     }
-    this.data.coins -= cost;
+    this.data.diamonds -= cost;
     if (itemType === "landscape") {
       this.data.unlockedLandscapes = [...new Set([...this.data.unlockedLandscapes, itemCode])];
       this.data.landscape = itemCode;
-    } else {
+    } else if (itemType === "decor") {
       this.data.unlockedDecors = [...new Set([...this.data.unlockedDecors, itemCode])];
       if (!this.data.decorObjects.includes(itemCode)) {
         this.data.decorObjects = [...this.data.decorObjects, itemCode];
       }
+    } else if (itemType === "skin") {
+      this.data.unlockedSkins = [...new Set([...this.data.unlockedSkins, itemCode])];
+      if (PET_SKINS[itemCode]?.petType === this.data.petType) {
+        this.data.equippedSkin = itemCode;
+      }
     }
-    this.#saveProgress(["coins", "landscape", "decorObjects", "unlockedLandscapes", "unlockedDecors"], { skipServer: true });
-    return { ok: true, unlocked: true, chargedCoins: cost };
+    this.#saveProgress(
+      ["diamonds", "landscape", "equippedSkin", "decorObjects", "unlockedLandscapes", "unlockedDecors", "unlockedSkins"],
+      { skipServer: true }
+    );
+    return { ok: true, unlocked: true, chargedDiamonds: cost };
+  }
+
+  // Mặc trang phục đã mở khóa hoặc tháo về thú gốc ban đầu (skinCode = null)
+  async selectSkin(skinCode) {
+    if (skinCode !== null && !Object.hasOwn(PET_SKINS, skinCode)) {
+      return { ok: false, message: "Trang phục không tồn tại." };
+    }
+
+    if (skinCode !== null) {
+      const skin = PET_SKINS[skinCode];
+      if (skin.petType !== this.data.petType) {
+        return { ok: false, message: `Trang phục "${skin.name}" dành cho ${skin.petLabel}.` };
+      }
+      if (!this.isSkinUnlocked(skinCode)) {
+        return this.#unlockItem("skin", skinCode, skin.cost || 0);
+      }
+    }
+
+    const nextSkin = skinCode === this.data.equippedSkin ? null : skinCode;
+
+    if (this.serverSyncEnabled) {
+      try {
+        await this.waitSaveDone();
+        const response = await fetch("/api/shop/equip-skin", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ petType: this.data.petType, skinCode: nextSkin }),
+        });
+        const body = await response.json().catch(() => null);
+        if (!response.ok || !body?.ok || !body.progress) {
+          return { ok: false, message: body?.message || "Không thể đổi trang phục!" };
+        }
+        this.#applyServerProgress(body.progress);
+        return { ok: true, equippedSkin: nextSkin };
+      } catch {
+        return { ok: false, message: "Lỗi kết nối máy chủ khi đổi trang phục!" };
+      }
+    }
+
+    this.data.equippedSkin = nextSkin;
+    this.#saveProgress(["equippedSkin"], { skipServer: true });
+    return { ok: true, equippedSkin: nextSkin };
+  }
+
+  // Lấy trạng thái Điểm danh 7 ngày & 30 ngày từ máy chủ
+  async fetchCheckinStatus() {
+    try {
+      const response = await fetch("/api/checkin", { credentials: "same-origin" });
+      const body = await response.json().catch(() => null);
+      if (!response.ok || !body?.ok) {
+        return { ok: false, message: body?.message || "Không thể tải dữ liệu điểm danh." };
+      }
+      return body;
+    } catch {
+      return { ok: false, message: "Lỗi kết nối khi tải điểm danh." };
+    }
+  }
+
+  // Nhận quà Điểm danh hôm nay (tab: event7 hoặc month30)
+  async claimCheckin(tab = "event7") {
+    try {
+      await this.waitSaveDone();
+      const response = await fetch("/api/checkin/claim", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tab, petType: this.data.petType }),
+      });
+      const body = await response.json().catch(() => null);
+      if (!response.ok || !body?.ok) {
+        return { ok: false, message: body?.message || "Không thể điểm danh lúc này." };
+      }
+      if (body.progress) this.#applyServerProgress(body.progress);
+      return body;
+    } catch {
+      return { ok: false, message: "Lỗi kết nối máy chủ khi điểm danh." };
+    }
+  }
+
+  // Admin giả lập qua ngày mới để test nhanh Điểm danh 7 ngày / 30 ngày
+  async adminAdvanceCheckinDay() {
+    if (!this.isAdmin()) return { ok: false, message: "Chỉ Admin mới có quyền thao tác." };
+    try {
+      const response = await fetch("/api/admin/checkin-next-day", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+      });
+      const body = await response.json().catch(() => null);
+      if (!response.ok || !body?.ok) {
+        return { ok: false, message: body?.message || "Không thể chuyển ngày điểm danh." };
+      }
+      return body;
+    } catch {
+      return { ok: false, message: "Lỗi kết nối máy chủ." };
+    }
+  }
+
+  // Admin reset toàn bộ tiến độ game của tài khoản hiện tại về trạng thái ban đầu để demo
+  async adminResetGame() {
+    if (!this.isAdmin()) return { ok: false, message: "Chỉ Admin mới có quyền thao tác." };
+    try {
+      await this.waitSaveDone();
+      const response = await fetch("/api/admin/reset-game", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ petType: this.data.petType }),
+      });
+      const body = await response.json().catch(() => null);
+      if (!response.ok || !body?.ok || !body.progress) {
+        return { ok: false, message: body?.message || "Không thể reset game lúc này." };
+      }
+      this.#applyServerProgress(body.progress);
+      return body;
+    } catch {
+      return { ok: false, message: "Lỗi kết nối máy chủ." };
+    }
   }
 
   async selectLandscape(id) {
@@ -434,34 +615,23 @@ export class GameState {
     return { leveledUp, evolved };
   }
 
-  getFeedCooldownRemainingMs(now = Date.now()) {
-    return Math.max(0, this.data.lastFeedAt + FEED_COOLDOWN_MS - now);
-  }
-
-  feed(now = Date.now()) {
-    const remainingMs = this.getFeedCooldownRemainingMs(now);
-    if (remainingMs > 0) {
-      const remainingSeconds = Math.ceil(remainingMs / 1000);
+  // Cho ăn bằng nút FEED (tiêu thụ 1 Thức ăn hạt hoặc Cỏ tươi trong Túi đồ)
+  async feed() {
+    const inv = this.data.inventory || {};
+    const foodItem = (inv.food || 0) > 0 ? "food" : ((inv.grass || 0) > 0 ? "grass" : null);
+    if (!foodItem) {
       return {
         ok: false,
+        outOfFood: true,
         evolved: false,
-        remainingSeconds,
-        message: `Chờ ${remainingSeconds}s nữa mới có thể cho ăn tiếp!`,
+        message: "Hết thức ăn rồi! Vào Cửa hàng mua thêm Thức ăn hoặc Cỏ tươi.",
       };
     }
 
-    this.data.lastFeedAt = now;
-    this.data.hunger = clamp(this.data.hunger + 12, 0, 100);
-    this.data.health = clamp(this.data.health + 4, 0, 100);
-    const { leveledUp, evolved } = this.addXp(10);
-
-    let fxText = "+10 XP";
-    if (evolved) fxText = "NÂNG CẤP LEVEL 2!";
-    else if (leveledUp) fxText = `LEVEL ${this.data.level}! +10 XP`;
-
-    return { ok: true, fxText, evolved };
+    return this.useInventoryItem(foodItem);
   }
 
+  // Kiểm tra Độ no >= 10 trước khi vào chơi Mini-game
   canPlayMinigame() {
     if (this.data.hunger < 10) {
       return { ok: false, message: "Thú cưng đang đói! Hãy cho ăn trước khi chơi." };
@@ -611,7 +781,8 @@ export class GameState {
     this.#saveProgress(["coins", "memoryBestTime"], { recordGame: "memory" });
   }
 
-  buyItem(itemId) {
+  // Mua vật phẩm ở Shop bằng xu và lưu vào Túi đồ
+  async buyItem(itemId) {
     if (!Object.hasOwn(this.shopCatalog, itemId)) {
       return { ok: false, message: "Vật phẩm không tồn tại", evolved: false };
     }
@@ -620,30 +791,96 @@ export class GameState {
       return { ok: false, message: "Không đủ xu!", evolved: false };
     }
 
+    if (this.serverSyncEnabled) {
+      try {
+        await this.waitSaveDone();
+        const response = await fetch("/api/shop/buy", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ petType: this.data.petType, itemCode: itemId }),
+        });
+        const body = await response.json().catch(() => null);
+        if (!response.ok || !body?.ok || !body.progress) {
+          return { ok: false, message: body?.message || "Không thể mua vật phẩm!", evolved: false };
+        }
+        this.#applyServerProgress(body.progress);
+        return {
+          ok: true,
+          itemId,
+          quantity: body.quantity ?? this.data.inventory[itemId],
+          fxText: `Đã cất ${item.name} vào Túi đồ!`,
+          evolved: false,
+        };
+      } catch {
+        return { ok: false, message: "Lỗi kết nối máy chủ khi mua vật phẩm!", evolved: false };
+      }
+    }
+
     this.data.coins -= item.cost;
+    this.data.inventory[itemId] = (this.data.inventory[itemId] || 0) + 1;
+    this.#saveProgress(["coins", "inventory"], { skipServer: true });
+
+    return {
+      ok: true,
+      itemId,
+      quantity: this.data.inventory[itemId],
+      fxText: `Đã cất ${item.name} vào Túi đồ!`,
+      evolved: false,
+    };
+  }
+
+  // Dùng 1 vật phẩm từ Túi đồ để cộng chỉ số & XP cho thú
+  async useInventoryItem(itemId) {
+    if (!Object.hasOwn(this.shopCatalog, itemId)) {
+      return { ok: false, message: "Vật phẩm không tồn tại", evolved: false };
+    }
+    const item = this.shopCatalog[itemId];
+    if ((this.data.inventory?.[itemId] || 0) < 1) {
+      return { ok: false, message: `Trong Túi đồ đã hết ${item.name}!`, evolved: false };
+    }
+
+    if (this.serverSyncEnabled) {
+      try {
+        await this.waitSaveDone();
+        const response = await fetch("/api/inventory/use", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ petType: this.data.petType, itemCode: itemId }),
+        });
+        const body = await response.json().catch(() => null);
+        if (!response.ok || !body?.ok || !body.progress) {
+          return { ok: false, message: body?.message || "Không thể sử dụng vật phẩm!", evolved: false };
+        }
+        this.#applyServerProgress(body.progress);
+
+        let fxText = item.label;
+        if (body.evolved) fxText = "NÂNG CẤP LEVEL 2!";
+        else if (body.leveledUp) fxText = `LEVEL ${this.data.level}! ${item.label}`;
+
+        return { ok: true, itemId, fxText, evolved: Boolean(body.evolved), leveledUp: Boolean(body.leveledUp) };
+      } catch {
+        return { ok: false, message: "Lỗi kết nối máy chủ khi dùng vật phẩm!", evolved: false };
+      }
+    }
+
+    this.data.inventory[itemId] -= 1;
     this.data.hunger = clamp(this.data.hunger + item.hunger, 0, 100);
     this.data.health = clamp(this.data.health + item.health, 0, 100);
     this.data.mood = clamp(this.data.mood + item.mood, 0, 100);
-    const { leveledUp, evolved } = this.addXp(item.xp, { skipServer: this.serverSyncEnabled });
-
-    if (this.serverSyncEnabled) {
-      fetch("/api/shop/buy", {
-        method: "POST",
-        credentials: "same-origin",
-        keepalive: true,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ petType: this.data.petType, itemCode: itemId }),
-      }).catch(() => {});
-    }
+    const { leveledUp, evolved } = this.addXp(item.xp, { skipServer: true });
+    this.#saveProgress([...PLAYER_STATS, "inventory"], { skipServer: true });
 
     let fxText = item.label;
     if (evolved) fxText = "NÂNG CẤP LEVEL 2!";
     else if (leveledUp) fxText = `LEVEL ${this.data.level}! ${item.label}`;
 
-    return { ok: true, fxText, evolved };
+    return { ok: true, itemId, fxText, evolved, leveledUp };
   }
 
-  tickDecay() {
+  // Tự giảm nhẹ Độ no, Tinh thần (và Sức khỏe khi đói) theo thời gian thực
+  dropStatsOverTime() {
     this.data.hunger = clamp(this.data.hunger - 1, 0, 100);
     this.data.mood = clamp(this.data.mood - 1, 0, 100);
     if (this.data.hunger < 20) {

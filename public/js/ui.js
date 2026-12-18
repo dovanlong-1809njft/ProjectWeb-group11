@@ -1,5 +1,5 @@
-import { DECOR_OBJECTS, LANDSCAPES } from "./decorCatalog.js";
-import { PET_CATALOG } from "./petCatalog.js";
+import { DECOR_OBJECTS, LANDSCAPES, PET_SKINS } from "./decorCatalog.js?v=5";
+import { PET_CATALOG } from "./petCatalog.js?v=4";
 
 const PERIOD_META = {
   day: { icon: "☀", label: "Ban ngày" },
@@ -18,6 +18,7 @@ export class GameUI {
     this.el = {
       levelLabel: document.getElementById("stat-level-label"),
       coins: document.getElementById("stat-coins"),
+      diamonds: document.getElementById("stat-diamonds"),
       barXp: document.getElementById("bar-xp"),
       textXp: document.getElementById("text-xp"),
       barHealth: document.getElementById("bar-health"),
@@ -35,6 +36,8 @@ export class GameUI {
       fxLayer: document.getElementById("fx-layer"),
       modelStatus: document.getElementById("model-status"),
       petStageBadge: document.getElementById("pet-stage-badge"),
+      petStatusCard: document.getElementById("pet-status-card"),
+      petStatusHint: document.getElementById("pet-status-hint"),
       clockIcon: document.getElementById("clock-icon"),
       clockDay: document.getElementById("clock-day"),
       clockTime: document.getElementById("clock-time"),
@@ -53,7 +56,9 @@ export class GameUI {
       hubCatcherHighScore: document.getElementById("hub-catcher-highscore"),
       hubFlappyHighScore: document.getElementById("hub-flappy-highscore"),
       feedButton: document.getElementById("btn-feed"),
-      feedLabel: document.querySelector("#btn-feed .action-label"),
+      feedCountBadge: document.getElementById("feed-count-badge"),
+      bagButton: document.getElementById("btn-bag"),
+      bagCountBadge: document.getElementById("bag-count-badge"),
     };
 
     document.addEventListener("keydown", (event) => this.#handleModalKeys(event));
@@ -84,8 +89,14 @@ export class GameUI {
     }
 
     this.el.levelLabel.textContent = `Level ${snapshot.level}`;
-    this.el.coins.textContent = `${snapshot.coins} Xu`;
-    this.el.petStageBadge.textContent = `${snapshot.petStageName} • Cấp ${snapshot.level}`;
+    if (this.el.coins) this.el.coins.textContent = `${snapshot.coins} Xu`;
+    if (this.el.diamonds) this.el.diamonds.textContent = String(snapshot.diamonds ?? 0);
+    if (this.el.petStageBadge) {
+      const skinName = snapshot.equippedSkin ? PET_SKINS[snapshot.equippedSkin]?.name : null;
+      this.el.petStageBadge.textContent = skinName
+        ? `${snapshot.petStageName} • Cấp ${snapshot.level} • ✨ ${skinName}`
+        : `${snapshot.petStageName} • Cấp ${snapshot.level}`;
+    }
 
     const xpPct = Math.min(100, (snapshot.xp / snapshot.xpToNext) * 100);
     this.el.barXp.style.width = `${xpPct}%`;
@@ -94,6 +105,7 @@ export class GameUI {
     this.#updateStatBar("Health", snapshot.health);
     this.#updateStatBar("Hunger", snapshot.hunger);
     this.#updateStatBar("Mood", snapshot.mood);
+    this.#updatePetStatusHint(snapshot);
 
     this.el.periodButtons.forEach((btn) => {
       btn.classList.toggle("is-active", btn.dataset.timeMode === snapshot.timeMode);
@@ -106,10 +118,15 @@ export class GameUI {
 
   renderClock(snapshot) {
     const meta = PERIOD_META[snapshot.activePeriod] || PERIOD_META.day;
+    const isPinned = snapshot.timeMode !== "auto";
     this.el.clockIcon.textContent = meta.icon;
     this.el.clockDay.textContent = `Ngày ${snapshot.gameDay}`;
     this.el.clockTime.textContent = snapshot.formattedTime;
-    this.el.clockPeriodLabel.textContent = meta.label;
+    this.el.clockPeriodLabel.textContent = isPinned ? `📌 ${meta.label}` : meta.label;
+    this.el.clockPeriodLabel.classList.toggle("is-pinned", isPinned);
+    this.el.clockPeriodLabel.title = isPinned
+      ? "Đang khóa buổi thủ công (Admin)"
+      : "Tự động đổi buổi theo giờ trong game";
 
     const isMeadow = snapshot.landscape === "meadow";
     this.el.bgLayers.forEach((layer) => {
@@ -117,11 +134,19 @@ export class GameUI {
     });
     this.el.customLandscape.dataset.lighting = snapshot.backgroundPeriod;
 
-    const cooldown = snapshot.feedCooldownSeconds || 0;
-    if (this.el.feedButton && this.el.feedLabel) {
-      this.el.feedButton.disabled = cooldown > 0;
-      this.el.feedLabel.textContent = cooldown > 0 ? `FEED (${cooldown}s)` : "FEED";
+    const foodQty = snapshot.feedFoodCount || 0;
+    if (this.el.feedButton && this.el.feedCountBadge) {
+      this.el.feedButton.disabled = false;
+      this.el.feedCountBadge.textContent = String(foodQty);
+      this.el.feedCountBadge.classList.toggle("is-zero", foodQty === 0);
+      this.el.feedButton.classList.toggle("is-empty", foodQty === 0);
     }
+    if (this.el.bagCountBadge) {
+      const total = snapshot.totalBagItems || 0;
+      this.el.bagCountBadge.textContent = String(total);
+      this.el.bagCountBadge.classList.toggle("is-zero", total === 0);
+    }
+    this.#updatePetStatusHint(snapshot);
   }
 
   #renderDecor(landscape, objects) {
@@ -148,11 +173,44 @@ export class GameUI {
   }
 
   #updateStatBar(name, value) {
-    this.el[`bar${name}`].style.width = `${value}%`;
+    const bar = this.el[`bar${name}`];
+    const pctEl = this.el[`pct${name}`];
+    const isLow = value < 25;
+    bar.style.width = `${value}%`;
+    bar.closest(".progress-track")?.classList.toggle("is-low", isLow);
     this.el[`text${name}`].textContent = `${value} / 100`;
-    this.el[`pct${name}`].textContent = `${value}%`;
+    pctEl.textContent = `${value}%`;
+    pctEl.classList.toggle("is-low", isLow);
   }
 
+  #updatePetStatusHint(snapshot) {
+    if (!this.el.petStatusCard || !this.el.petStatusHint) return;
+    let tone = "good";
+    let text = "✨ Bé thú đang rất khỏe mạnh và vui vẻ!";
+
+    if (snapshot.health < 25 || snapshot.hunger < 25) {
+      tone = "alert";
+      text = snapshot.hunger < 25 && snapshot.health < 25
+        ? "🚨 Bé thú đang đói & yếu, hãy CHO ĂN hoặc dùng Vitamin!"
+        : (snapshot.hunger < 25
+          ? "🥣 Bé thú đang đói bụng, hãy cho ăn ngay nhé!"
+          : "💊 Sức khỏe đang thấp, hãy chăm sóc hoặc dùng Vitamin!");
+    } else if (snapshot.mood < 25) {
+      tone = "warn";
+      text = "⚽ Tinh thần xuống thấp, hãy chơi Mini-game hoặc dùng Bóng!";
+    } else if (snapshot.activePeriod === "night") {
+      tone = "sleep";
+      text = "🌙 Trời đã tối, bé thú đang buồn ngủ gật rồi...";
+    } else if (snapshot.health < 75 || snapshot.hunger < 75 || snapshot.mood < 75) {
+      tone = "calm";
+      text = "🐾 Bé thú đang dạo chơi thong thả trong sân.";
+    }
+
+    this.el.petStatusCard.dataset.tone = tone;
+    this.el.petStatusHint.textContent = text;
+  }
+
+  // Cập nhật Bảng xếp hạng Top 10 cho từng Mini-game
   renderLeaderboard(rows, gameCode) {
     if (!this.el.leaderboardList) return;
     if (!Array.isArray(rows) || rows.length === 0) {
@@ -169,8 +227,13 @@ export class GameUI {
       item.className = idx < 3 ? "leaderboard-row is-top" : "leaderboard-row";
 
       const rank = document.createElement("span");
-      rank.className = "leaderboard-rank";
-      rank.textContent = medals[idx] || `#${idx + 1}`;
+      if (idx < 3) {
+        rank.className = "leaderboard-rank";
+        rank.textContent = medals[idx];
+      } else {
+        rank.className = "leaderboard-rank is-num";
+        rank.textContent = String(idx + 1);
+      }
 
       const pet = PET_CATALOG[row.petType] || PET_CATALOG.cow;
       const player = document.createElement("div");
@@ -196,10 +259,22 @@ export class GameUI {
     this.el.leaderboardList.replaceChildren(...nodes);
   }
 
-  spawnFloatingText(text) {
+  // Tạo chữ bay nổi trên sân (ví dụ +15 XP, +20 Xu)
+  showFlyText(text) {
     const node = document.createElement("div");
     node.className = "floating-fx";
     node.textContent = text;
+    this.el.fxLayer.appendChild(node);
+    node.addEventListener("animationend", () => node.remove());
+  }
+
+  // Hiện icon cảm xúc bay trên thú (tim, sao, chữ ngủ Zzz)
+  showPetIconFx(symbol, { variant = "love", offsetX = 0, offsetY = 0 } = {}) {
+    const node = document.createElement("div");
+    node.className = `stage-fx stage-fx-${variant}`;
+    node.textContent = symbol;
+    node.style.left = `calc(50% + ${offsetX}px)`;
+    node.style.top = `calc(46% + ${offsetY}px)`;
     this.el.fxLayer.appendChild(node);
     node.addEventListener("animationend", () => node.remove());
   }
@@ -233,6 +308,7 @@ export class GameUI {
     }
   }
 
+  // Đóng / mở cửa sổ popup (Shop, Túi đồ, Play Hub, Cài đặt)
   toggleModal(modalId, show, opener = document.activeElement) {
     const modal = document.getElementById(modalId);
     if (!modal) return;

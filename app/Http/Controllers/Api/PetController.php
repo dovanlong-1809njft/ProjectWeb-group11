@@ -14,11 +14,13 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
+// Quản lý chọn thú cưng và tải/lưu toàn bộ tiến độ nuôi thú
 class PetController extends Controller
 {
     private const VALID_PETS = ['cow', 'dog', 'cat'];
     private const VALID_TIME_MODES = ['auto', 'day', 'sunset', 'night'];
 
+    // Lưu loài thú cưng mới chọn và tạo dữ liệu khởi đầu nếu chưa có
     public function selectPet(Request $request): JsonResponse
     {
         /** @var User|null $user */
@@ -62,6 +64,7 @@ class PetController extends Controller
         return response()->json(['ok' => true, ...$result]);
     }
 
+    // Lấy toàn bộ chỉ số thú, tiền xu, túi đồ và trang trí từ MySQL
     public function getProgress(Request $request): JsonResponse
     {
         /** @var User|null $user */
@@ -87,6 +90,7 @@ class PetController extends Controller
         ]);
     }
 
+    // Lưu thay đổi chỉ số, trang trí, giờ game và kỷ lục mini-game vào MySQL
     public function saveProgress(Request $request): JsonResponse
     {
         /** @var User|null $user */
