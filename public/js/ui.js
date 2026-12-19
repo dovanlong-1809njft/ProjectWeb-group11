@@ -1,5 +1,5 @@
-import { DECOR_OBJECTS, LANDSCAPES, PET_SKINS } from "./decorCatalog.js?v=5";
-import { PET_CATALOG } from "./petCatalog.js?v=4";
+import { DECOR_OBJECTS, LANDSCAPES, PET_SKINS } from "./decorCatalog.js?v=9";
+import { PET_CATALOG } from "./petCatalog.js?v=5";
 
 const PERIOD_META = {
   day: { icon: "☀", label: "Ban ngày" },
@@ -44,7 +44,6 @@ export class GameUI {
       clockPeriodLabel: document.getElementById("clock-period-label"),
       periodButtons: document.querySelectorAll(".period-btn"),
       toggleDarkTheme: document.getElementById("toggle-dark-theme"),
-      toggleSkyByTime: document.getElementById("toggle-sky-by-time"),
       topbarUsername: document.getElementById("topbar-username"),
       topbarRoleBadge: document.getElementById("topbar-role-badge"),
       accountUsername: document.getElementById("account-username"),
@@ -67,7 +66,6 @@ export class GameUI {
   render(snapshot) {
     document.documentElement.setAttribute("data-theme", snapshot.uiTheme);
     this.el.toggleDarkTheme.checked = snapshot.uiTheme === "dark";
-    this.el.toggleSkyByTime.checked = snapshot.skyByTime;
 
     const isAdmin = snapshot.role === "admin";
     this.el.topbarUsername.textContent = snapshot.username;

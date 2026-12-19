@@ -1,7 +1,7 @@
-import { PET_CATALOG, STORAGE_KEYS } from "./petCatalog.js?v=4";
+import { PET_CATALOG, STORAGE_KEYS } from "./petCatalog.js?v=5";
 import { loadAuthSession, logoutAccount } from "./authStorage.js?v=4";
-import { loadPlayerProfile, loadPlayerProgress, savePlayerProgress } from "./playerStorage.js?v=4";
-import { DECOR_OBJECTS, LANDSCAPES, PET_SKINS } from "./decorCatalog.js?v=5";
+import { loadPlayerProfile, loadPlayerProgress, savePlayerProgress } from "./playerStorage.js?v=5";
+import { DECOR_OBJECTS, LANDSCAPES, PET_SKINS } from "./decorCatalog.js?v=9";
 
 const clamp = (val, min, max) => Math.max(min, Math.min(max, val));
 const MINUTES_PER_GAME_DAY = 24 * 60;
@@ -71,7 +71,7 @@ export class GameState {
         ? saved.landscape : "meadow",
       equippedSkin: typeof saved.equippedSkin === "string" && Object.hasOwn(PET_SKINS, saved.equippedSkin)
         ? saved.equippedSkin : null,
-      skyByTime: saved.skyByTime !== false,
+      skyByTime: true,
       decorObjects: Array.isArray(saved.decorObjects)
         ? [...new Set(saved.decorObjects.filter((id) => typeof id === "string" && Object.hasOwn(DECOR_OBJECTS, id)))]
         : [],
@@ -159,7 +159,7 @@ export class GameState {
     if (TIME_MODES.includes(p.timeMode)) {
       this.data.timeMode = this.isAdmin() ? p.timeMode : "auto";
     }
-    if (typeof p.skyByTime === "boolean") this.data.skyByTime = p.skyByTime;
+    this.data.skyByTime = true;
     if (typeof p.landscape === "string" && Object.hasOwn(LANDSCAPES, p.landscape)) {
       this.data.landscape = p.landscape;
     }
@@ -257,7 +257,7 @@ export class GameState {
     const minute = this.data.gameMinutes % 60;
     const clockPeriod = this.getPeriodFromHour(hour);
     const activePeriod = this.data.timeMode === "auto" ? clockPeriod : this.data.timeMode;
-    const backgroundPeriod = this.data.timeMode === "auto" && !this.data.skyByTime ? "day" : activePeriod;
+    const backgroundPeriod = activePeriod;
     const petInfo = PET_CATALOG[this.data.petType] || PET_CATALOG.cow;
     const petStage = this.getPetStage();
     const inv = normalizeInventory(this.data.inventory);
@@ -305,21 +305,6 @@ export class GameState {
 
   saveClockProgress() {
     this.#saveProgress(["gameDay", "gameMinutes"]);
-  }
-
-  setTimeMode(mode) {
-    if (!this.isAdmin() || !TIME_MODES.includes(mode)) return false;
-    this.data.timeMode = mode;
-    if (this.serverSyncEnabled) {
-      fetch("/api/admin/time", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ petType: this.data.petType, timeMode: mode }),
-      }).catch(() => {});
-    }
-    this.#saveProgress(["timeMode"], { skipServer: this.serverSyncEnabled });
-    return true;
   }
 
   // Admin chỉnh giờ hoặc khóa buổi (Ngày / Hoàng hôn / Đêm)
@@ -584,11 +569,6 @@ export class GameState {
     this.data.decorObjects = objects.includes(id) ? objects.filter((object) => object !== id) : [...objects, id];
     this.#saveProgress(["decorObjects"]);
     return { ok: true, unlocked: false };
-  }
-
-  setSkyByTime(enabled) {
-    this.data.skyByTime = Boolean(enabled);
-    this.#saveProgress(["skyByTime"]);
   }
 
   setUiTheme(theme) {

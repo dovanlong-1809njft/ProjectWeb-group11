@@ -1,4 +1,36 @@
 import * as THREE from "three";
+import { PET_SKINS } from "./decorCatalog.js?v=9";
+import { PET_CATALOG } from "./petCatalog.js?v=5";
+
+/**
+ * Xác định URL mô hình, cacheKey và chiều cao chuẩn dựa trên loài thú, cấp độ và trang phục (skin) đang mặc.
+ */
+export function resolvePetModel(petType, stage, equippedSkin = null) {
+  const pet = PET_CATALOG[petType] || PET_CATALOG.cow;
+  const targetStage = stage >= 2 ? 2 : 1;
+  const baseCfg = pet.models[targetStage];
+
+  const skin = equippedSkin && Object.hasOwn(PET_SKINS, equippedSkin) ? PET_SKINS[equippedSkin] : null;
+  if (skin && skin.petType === pet.id && skin.modelUrl) {
+    return {
+      pet,
+      targetStage,
+      cacheKey: `${pet.id}_${targetStage}_${skin.id}`,
+      url: skin.modelUrl,
+      desiredHeight: skin.desiredHeight?.[targetStage] || baseCfg.desiredHeight,
+      label: skin.name,
+    };
+  }
+
+  return {
+    pet,
+    targetStage,
+    cacheKey: `${pet.id}_${targetStage}_base`,
+    url: baseCfg.url,
+    desiredHeight: baseCfg.desiredHeight,
+    label: pet.stageNames[targetStage] || pet.name,
+  };
+}
 
 /**
  * Tải mô hình thú cưng GLB kèm cache theo key, tự tính normal còn thiếu

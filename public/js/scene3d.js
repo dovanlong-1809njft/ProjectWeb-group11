@@ -1,8 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { LANDSCAPES } from "./decorCatalog.js?v=5";
-import { PET_CATALOG } from "./petCatalog.js?v=4";
-import { fitPetSize, PetAnimator } from "./petModelHelper.js?v=5";
+import { LANDSCAPES } from "./decorCatalog.js?v=9";
+import { fitPetSize, PetAnimator, resolvePetModel } from "./petModelHelper.js?v=9";
 
 const DEFAULT_WALK_BOUNDS = { minX: -1.2, maxX: 1.2, minZ: -0.5, maxZ: 0.5 };
 
@@ -148,10 +147,9 @@ export class PetScene3D {
     this.scene.add(this.shadowBlob);
   }
 
-  setPetModel(petType, stage) {
-    const pet = PET_CATALOG[petType] || PET_CATALOG.cow;
-    const targetStage = stage >= 2 ? 2 : 1;
-    const cacheKey = `${pet.id}_${targetStage}`;
+  setPetModel(petType, stage, equippedSkin = null) {
+    const resolved = resolvePetModel(petType, stage, equippedSkin);
+    const { pet, targetStage, cacheKey, url, desiredHeight, label } = resolved;
     const changed = cacheKey !== this.requestedKey;
     this.requestedKey = cacheKey;
 
@@ -160,10 +158,9 @@ export class PetScene3D {
       return;
     }
 
-    const config = pet.models[targetStage];
     if (this.modelCache.has(cacheKey)) {
       const entry = this.modelCache.get(cacheKey);
-      this.#mountModel(entry.scene, entry.animations, config.desiredHeight);
+      this.#mountModel(entry.scene, entry.animations, desiredHeight);
       this.mountedKey = cacheKey;
       this.onStatusChange("", true);
       this.playJumpEffect(1.25);
@@ -171,13 +168,13 @@ export class PetScene3D {
     }
 
     if (changed || (!this.retryAt.has(cacheKey) && !this.pendingModels.has(cacheKey))) {
-      this.onStatusChange(`Đang tải ${pet.stageNames[targetStage]} (Lv.${targetStage})...`);
+      this.onStatusChange(`Đang tải ${label} (Lv.${targetStage})...`);
     }
     if (this.pendingModels.has(cacheKey) || performance.now() < (this.retryAt.get(cacheKey) ?? 0)) return;
 
     this.pendingModels.add(cacheKey);
     this.loader.load(
-      config.url,
+      url,
       (gltf) => {
         const model = gltf.scene;
         model.traverse((child) => {
@@ -197,14 +194,14 @@ export class PetScene3D {
         });
         this.pendingModels.delete(cacheKey);
         this.retryAt.delete(cacheKey);
-        if (this.requestedKey === cacheKey) this.setPetModel(petType, targetStage);
+        if (this.requestedKey === cacheKey) this.setPetModel(petType, targetStage, equippedSkin);
       },
       undefined,
       () => {
         this.pendingModels.delete(cacheKey);
         this.retryAt.set(cacheKey, performance.now() + 1500);
         if (this.requestedKey === cacheKey) {
-          this.onStatusChange(`Không tải được mô hình ${pet.stageNames[targetStage]}. Game sẽ tự thử lại.`);
+          this.onStatusChange(`Không tải được mô hình ${label}. Game sẽ tự thử lại.`);
         }
       }
     );

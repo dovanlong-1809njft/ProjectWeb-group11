@@ -7,9 +7,9 @@
     content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no"
   />
   <title>Nông Trại Thú Ảo 3D</title>
-  <link rel="stylesheet" href="css/style.css?v=7" />
-  <link rel="stylesheet" href="css/shop-bag.css?v=7" />
-  <link rel="stylesheet" href="css/minigames.css?v=5" />
+  <link rel="stylesheet" href="css/style.css?v=9" />
+  <link rel="stylesheet" href="css/shop-bag.css?v=8" />
+  <link rel="stylesheet" href="css/minigames.css?v=6" />
 
   <!-- Three.js 0.170.0 đi kèm game để chạy qua máy chủ web cục bộ. -->
   <script type="importmap">
@@ -78,7 +78,7 @@
         <!-- Banner Sự kiện góc trên phải (ngay dưới nút Cài đặt, tự động chạy vòng khi có nhiều sự kiện) -->
         <div id="event-banner-wrap" class="event-banner-wrap">
           <button type="button" id="btn-event-banner" class="event-banner-card" title="Mở Sự kiện 7 ngày">
-            <img id="event-banner-img" class="event-banner-img" src="assets/items/event-banner-7d.jpg" alt="Sự kiện 7 ngày" />
+            <img id="event-banner-img" class="event-banner-img" src="assets/items/event-banner-7d.jpg?v=2" alt="Sự kiện 7 ngày" />
             <span id="event7-dot" class="checkin-dot hidden" aria-hidden="true"></span>
           </button>
           <div id="event-banner-dots" class="event-banner-dots" hidden></div>
@@ -164,14 +164,15 @@
         </div>
 
         <!-- 5 Nút hành động: CHO ĂN - CHƠI - TÚI ĐỒ - CỬA HÀNG - ĐIỂM DANH -->
-        <div class="action-grid">
-          <button id="btn-feed" class="action-btn" title="Cho thú ăn 1 phần thức ăn trong Túi đồ">
+        <div id="action-dock" class="action-grid">
+          <button type="button" id="btn-feed" class="action-btn" aria-expanded="false" aria-controls="feed-picker" title="Chọn món thức ăn trong Túi đồ để cho thú ăn">
             <span id="feed-count-badge" class="action-badge">5</span>
             <span class="action-art" aria-hidden="true">
-              <img src="assets/items/food.png" alt="" />
+              <img src="assets/items/feed-bowl.png" alt="" />
             </span>
-            <span class="action-label">CHO ĂN</span>
+            <span id="feed-btn-label" class="action-label">CHO ĂN</span>
           </button>
+          <div id="feed-picker" class="feed-picker" hidden></div>
           <button id="btn-play" class="action-btn" title="Chơi mini-game kiếm xu và tăng tinh thần">
             <span class="action-art" aria-hidden="true">
               <img src="assets/items/ball.png" alt="" />
@@ -206,7 +207,7 @@
           <button id="btn-checkin" class="action-btn" title="Mở Điểm danh nhận Kim cương và Quà">
             <span id="checkin-dot" class="checkin-dot hidden" aria-hidden="true"></span>
             <span class="action-art" aria-hidden="true">
-              <img src="assets/items/checkin.png" alt="" />
+              <img src="assets/items/checkin.png?v=2" alt="" />
             </span>
             <span class="action-label">ĐIỂM DANH</span>
           </button>
@@ -340,43 +341,45 @@
         <div id="runner-result-overlay" class="runner-overlay hidden">
           <div class="runner-overlay-card result-card">
             <div class="result-header-row">
-              <h4>TỔNG KẾT LƯỢT CHƠI</h4>
-              <span id="runner-new-record" class="new-record-badge hidden">KỶ LỤC MỚI!</span>
+              <h4>🏆 TỔNG KẾT LƯỢT CHƠI</h4>
+              <span id="runner-new-record" class="new-record-badge hidden">★ KỶ LỤC MỚI!</span>
             </div>
 
-            <div class="result-scores">
-              <div class="result-score-box">
-                <span>Điểm lượt này</span>
-                <strong id="result-score">0</strong>
+            <div class="result-body">
+              <div class="result-scores">
+                <div class="result-score-box is-highlight">
+                  <span>Điểm lượt này</span>
+                  <strong id="result-score">0</strong>
+                </div>
+                <div class="result-score-box">
+                  <span>🏆 Kỷ lục cao nhất</span>
+                  <strong id="result-highscore">0</strong>
+                </div>
               </div>
-              <div class="result-score-box">
-                <span>Kỷ lục cao nhất</span>
-                <strong id="result-highscore">0</strong>
-              </div>
-            </div>
 
-            <div class="reward-list">
-              <div class="reward-item reward-xp">
-                <span>Kinh nghiệm</span>
-                <strong id="reward-xp">+0 XP</strong>
+              <div class="reward-list">
+                <div class="reward-item reward-xp">
+                  <span>✨ Kinh nghiệm</span>
+                  <strong id="reward-xp">+0 XP</strong>
+                </div>
+                <div class="reward-item reward-coins">
+                  <span>🪙 Xu thưởng</span>
+                  <strong id="reward-coins">+0 Xu</strong>
+                </div>
+                <div class="reward-item reward-mood">
+                  <span>💛 Tinh thần</span>
+                  <strong id="reward-mood">+0</strong>
+                </div>
+                <div class="reward-item reward-hunger">
+                  <span>🍗 Tiêu hao Độ no</span>
+                  <strong id="reward-hunger">-10</strong>
+                </div>
               </div>
-              <div class="reward-item reward-coins">
-                <span>Xu thưởng</span>
-                <strong id="reward-coins">+0 Xu</strong>
-              </div>
-              <div class="reward-item reward-mood">
-                <span>Tinh thần</span>
-                <strong id="reward-mood">+0</strong>
-              </div>
-              <div class="reward-item reward-hunger">
-                <span>Tiêu hao Độ no</span>
-                <strong id="reward-hunger">-10</strong>
-              </div>
-            </div>
 
-            <div class="result-actions">
-              <button id="btn-runner-replay" class="secondary-btn">Nhận thưởng & Chơi lại</button>
-              <button id="btn-runner-claim" class="launch-game-btn">Nhận thưởng & Về nông trại</button>
+              <div class="result-actions">
+                <button id="btn-runner-replay" class="secondary-btn">Nhận &amp; Chơi lại</button>
+                <button id="btn-runner-claim" class="launch-game-btn">Nhận &amp; Về nông trại</button>
+              </div>
             </div>
           </div>
         </div>
@@ -420,30 +423,32 @@
           <div class="runner-overlay-card result-card">
             <div class="result-header-row">
               <h4 id="memory-result-title">HOÀN THÀNH!</h4>
-              <span id="memory-new-record" class="new-record-badge hidden">KỶ LỤC MỚI!</span>
+              <span id="memory-new-record" class="new-record-badge hidden">★ KỶ LỤC MỚI!</span>
             </div>
 
-            <p id="memory-result-subtitle" class="memory-result-subtitle"></p>
+            <div class="result-body">
+              <p id="memory-result-subtitle" class="memory-result-subtitle"></p>
 
-            <div class="result-scores">
-              <div class="result-score-box">
-                <span>Cặp đã tìm</span>
-                <strong id="memory-result-pairs">0 / 6</strong>
+              <div class="result-scores">
+                <div class="result-score-box is-highlight">
+                  <span>🎴 Cặp đã tìm</span>
+                  <strong id="memory-result-pairs">0 / 6</strong>
+                </div>
+                <div class="result-score-box">
+                  <span>⏱ Thời gian</span>
+                  <strong id="memory-result-time">60s</strong>
+                </div>
               </div>
-              <div class="result-score-box">
-                <span>Thời gian</span>
-                <strong id="memory-result-time">60s</strong>
+
+              <div class="reward-item reward-coins">
+                <span>🪙 Xu thưởng</span>
+                <strong id="memory-reward-coins">+0 Xu</strong>
               </div>
-            </div>
 
-            <div class="reward-item reward-coins">
-              <span>Xu thưởng</span>
-              <strong id="memory-reward-coins">+0 Xu</strong>
-            </div>
-
-            <div class="result-actions">
-              <button id="btn-memory-replay" class="secondary-btn">Chơi lại</button>
-              <button id="btn-memory-return" class="launch-game-btn">Về nông trại</button>
+              <div class="result-actions">
+                <button id="btn-memory-replay" class="secondary-btn">Chơi lại</button>
+                <button id="btn-memory-return" class="launch-game-btn">Về nông trại</button>
+              </div>
             </div>
           </div>
         </div>
@@ -486,45 +491,47 @@
         <div id="catcher-result-overlay" class="runner-overlay hidden">
           <div class="runner-overlay-card result-card">
             <div class="result-header-row">
-              <h4>HẾT GIỜ — TỔNG KẾT!</h4>
-              <span id="catcher-new-record" class="new-record-badge hidden">KỶ LỤC MỚI!</span>
+              <h4>🌾 HẾT GIỜ — TỔNG KẾT!</h4>
+              <span id="catcher-new-record" class="new-record-badge hidden">★ KỶ LỤC MỚI!</span>
             </div>
 
-            <p id="catcher-result-subtitle" class="memory-result-subtitle"></p>
+            <div class="result-body">
+              <p id="catcher-result-subtitle" class="memory-result-subtitle"></p>
 
-            <div class="result-scores">
-              <div class="result-score-box">
-                <span>Điểm lượt này</span>
-                <strong id="catcher-result-score">0</strong>
+              <div class="result-scores">
+                <div class="result-score-box is-highlight">
+                  <span>Điểm lượt này</span>
+                  <strong id="catcher-result-score">0</strong>
+                </div>
+                <div class="result-score-box">
+                  <span>🏆 Kỷ lục cao nhất</span>
+                  <strong id="catcher-result-highscore">0</strong>
+                </div>
               </div>
-              <div class="result-score-box">
-                <span>Kỷ lục cao nhất</span>
-                <strong id="catcher-result-highscore">0</strong>
-              </div>
-            </div>
 
-            <div class="reward-list">
-              <div class="reward-item reward-coins">
-                <span>Xu thưởng</span>
-                <strong id="catcher-reward-coins">+0 Xu</strong>
+              <div class="reward-list">
+                <div class="reward-item reward-coins">
+                  <span>🪙 Xu thưởng</span>
+                  <strong id="catcher-reward-coins">+0 Xu</strong>
+                </div>
+                <div class="reward-item reward-xp">
+                  <span>✨ Kinh nghiệm</span>
+                  <strong id="catcher-reward-xp">+0 XP</strong>
+                </div>
+                <div class="reward-item reward-mood">
+                  <span>💛 Tinh thần</span>
+                  <strong id="catcher-reward-mood">+0</strong>
+                </div>
+                <div class="reward-item reward-hunger">
+                  <span>🍗 Tiêu hao Độ no</span>
+                  <strong id="catcher-reward-hunger">-10</strong>
+                </div>
               </div>
-              <div class="reward-item reward-xp">
-                <span>Kinh nghiệm</span>
-                <strong id="catcher-reward-xp">+0 XP</strong>
-              </div>
-              <div class="reward-item reward-mood">
-                <span>Tinh thần</span>
-                <strong id="catcher-reward-mood">+0</strong>
-              </div>
-              <div class="reward-item reward-hunger">
-                <span>Tiêu hao Độ no</span>
-                <strong id="catcher-reward-hunger">-10</strong>
-              </div>
-            </div>
 
-            <div class="result-actions">
-              <button id="btn-catcher-replay" class="secondary-btn">Nhận thưởng & Chơi lại</button>
-              <button id="btn-catcher-claim" class="launch-game-btn">Nhận thưởng & Về nông trại</button>
+              <div class="result-actions">
+                <button id="btn-catcher-replay" class="secondary-btn">Nhận &amp; Chơi lại</button>
+                <button id="btn-catcher-claim" class="launch-game-btn">Nhận &amp; Về nông trại</button>
+              </div>
             </div>
           </div>
         </div>
@@ -568,43 +575,45 @@
         <div id="flappy-result-overlay" class="runner-overlay hidden">
           <div class="runner-overlay-card result-card">
             <div class="result-header-row">
-              <h4>TỔNG KẾT CHUYẾN BAY</h4>
-              <span id="flappy-new-record" class="new-record-badge hidden">KỶ LỤC MỚI!</span>
+              <h4>🕊️ TỔNG KẾT CHUYẾN BAY</h4>
+              <span id="flappy-new-record" class="new-record-badge hidden">★ KỶ LỤC MỚI!</span>
             </div>
 
-            <div class="result-scores">
-              <div class="result-score-box">
-                <span>Điểm lượt này</span>
-                <strong id="flappy-result-score">0</strong>
+            <div class="result-body">
+              <div class="result-scores">
+                <div class="result-score-box is-highlight">
+                  <span>Điểm lượt này</span>
+                  <strong id="flappy-result-score">0</strong>
+                </div>
+                <div class="result-score-box">
+                  <span>🏆 Kỷ lục cao nhất</span>
+                  <strong id="flappy-result-highscore">0</strong>
+                </div>
               </div>
-              <div class="result-score-box">
-                <span>Kỷ lục cao nhất</span>
-                <strong id="flappy-result-highscore">0</strong>
-              </div>
-            </div>
 
-            <div class="reward-list">
-              <div class="reward-item reward-xp">
-                <span>Kinh nghiệm</span>
-                <strong id="flappy-reward-xp">+0 XP</strong>
+              <div class="reward-list">
+                <div class="reward-item reward-xp">
+                  <span>✨ Kinh nghiệm</span>
+                  <strong id="flappy-reward-xp">+0 XP</strong>
+                </div>
+                <div class="reward-item reward-coins">
+                  <span>🪙 Xu thưởng</span>
+                  <strong id="flappy-reward-coins">+0 Xu</strong>
+                </div>
+                <div class="reward-item reward-mood">
+                  <span>💛 Tinh thần</span>
+                  <strong id="flappy-reward-mood">+0</strong>
+                </div>
+                <div class="reward-item reward-hunger">
+                  <span>🍗 Tiêu hao Độ no</span>
+                  <strong id="flappy-reward-hunger">-10</strong>
+                </div>
               </div>
-              <div class="reward-item reward-coins">
-                <span>Xu thưởng</span>
-                <strong id="flappy-reward-coins">+0 Xu</strong>
-              </div>
-              <div class="reward-item reward-mood">
-                <span>Tinh thần</span>
-                <strong id="flappy-reward-mood">+0</strong>
-              </div>
-              <div class="reward-item reward-hunger">
-                <span>Tiêu hao Độ no</span>
-                <strong id="flappy-reward-hunger">-10</strong>
-              </div>
-            </div>
 
-            <div class="result-actions">
-              <button id="btn-flappy-replay" class="secondary-btn">Nhận thưởng & Bay lại</button>
-              <button id="btn-flappy-claim" class="launch-game-btn">Nhận thưởng & Về nông trại</button>
+              <div class="result-actions">
+                <button id="btn-flappy-replay" class="secondary-btn">Nhận &amp; Bay lại</button>
+                <button id="btn-flappy-claim" class="launch-game-btn">Nhận &amp; Về nông trại</button>
+              </div>
             </div>
           </div>
         </div>
@@ -628,17 +637,6 @@
           </div>
           <label class="theme-switch" aria-label="Bật tắt giao diện nền tối">
             <input type="checkbox" id="toggle-dark-theme" />
-            <span class="switch-slider"></span>
-          </label>
-        </div>
-
-        <div class="setting-row">
-          <div class="setting-row-text">
-            <strong id="sky-setting-label">Đổi màu trời theo giờ</strong>
-            <span id="sky-setting-hint">Tự đổi màu phong cảnh theo đồng hồ ở chế độ Mặc định.</span>
-          </div>
-          <label class="theme-switch">
-            <input type="checkbox" id="toggle-sky-by-time" aria-labelledby="sky-setting-label" aria-describedby="sky-setting-hint" />
             <span class="switch-slider"></span>
           </label>
         </div>
@@ -853,6 +851,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/main.js?v=8"></script>
+  <script type="module" src="js/main.js?v=17"></script>
 </body>
 </html>

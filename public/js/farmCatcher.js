@@ -1,7 +1,6 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { PET_CATALOG } from "./petCatalog.js?v=4";
-import { loadPetGltf, fitPetSize, PetAnimator } from "./petModelHelper.js?v=5";
+import { loadPetGltf, fitPetSize, PetAnimator, resolvePetModel } from "./petModelHelper.js?v=9";
 
 export const CATCHER_ROUND_SECONDS = 45;
 const STAGE_WIDTH = 1080;
@@ -121,12 +120,9 @@ export class FarmCatcherGame {
     this.petScene.add(this.petPivot);
   }
 
-  async setPet(petType, stage = 1) {
+  async setPet(petType, stage = 1, equippedSkin = null) {
     const loadId = ++this.petLoadId;
-    const pet = PET_CATALOG[petType] || PET_CATALOG.cow;
-    const targetStage = stage >= 2 ? 2 : 1;
-    const cfg = pet.models[targetStage];
-    const cacheKey = `${pet.id}_${targetStage}`;
+    const { pet, targetStage, cacheKey, url } = resolvePetModel(petType, stage, equippedSkin);
 
     this.petType = pet.id;
     this.petStage = targetStage;
@@ -135,7 +131,7 @@ export class FarmCatcherGame {
 
     this.petReady = false;
     try {
-      const { scene: model, animations } = await loadPetGltf(this.loader, this.modelCache, cacheKey, cfg.url, { castShadow: false });
+      const { scene: model, animations } = await loadPetGltf(this.loader, this.modelCache, cacheKey, url, { castShadow: false });
       if (loadId !== this.petLoadId) return;
 
       fitPetSize(model, 1.05);
@@ -158,10 +154,10 @@ export class FarmCatcherGame {
     return this.animator.play(name, opts);
   }
 
-  open(petType, stage = 1) {
+  open(petType, stage = 1, equippedSkin = null) {
     this.isMounted = true;
     this.resetState();
-    this.setPet(petType, stage);
+    this.setPet(petType, stage, equippedSkin);
     this.#render();
   }
 

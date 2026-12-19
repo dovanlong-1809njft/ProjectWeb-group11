@@ -103,7 +103,7 @@ class UserPet extends Model
             'gameDay' => (int) $this->game_day,
             'gameMinutes' => (int) $this->game_minutes,
             'timeMode' => ($owner && !$owner->isAdmin()) ? 'auto' : (string) $this->time_mode,
-            'skyByTime' => (bool) $this->sky_by_time,
+            'skyByTime' => true,
             'landscape' => (string) $this->landscape,
             'equippedSkin' => $this->equipped_skin ? (string) $this->equipped_skin : null,
             'decorObjects' => $decorObjects,
