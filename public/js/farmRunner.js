@@ -1,7 +1,6 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { PET_CATALOG } from "./petCatalog.js?v=4";
-import { loadPetGltf, fitPetSize, PetAnimator } from "./petModelHelper.js?v=5";
+import { loadPetGltf, fitPetSize, PetAnimator, resolvePetModel } from "./petModelHelper.js?v=9";
 
 const PLAYER_X = -4.2;
 const GROUND_Y = 0;
@@ -200,16 +199,13 @@ export class FarmRunnerGame {
     this.scene.add(shadowGround);
   }
 
-  async loadPet(petType, stage) {
+  async loadPet(petType, stage, equippedSkin = null) {
     const loadId = ++this.petLoadId;
-    const pet = PET_CATALOG[petType] || PET_CATALOG.cow;
-    const targetStage = stage >= 2 ? 2 : 1;
-    const cfg = pet.models[targetStage];
-    const cacheKey = `${pet.id}_${targetStage}`;
+    const { targetStage, cacheKey, url } = resolvePetModel(petType, stage, equippedSkin);
 
     if (this.playerModelKey === cacheKey) return this.isMounted;
 
-    const { scene: model, animations } = await loadPetGltf(this.loader, this.modelCache, cacheKey, cfg.url);
+    const { scene: model, animations } = await loadPetGltf(this.loader, this.modelCache, cacheKey, url);
     if (!this.isMounted || loadId !== this.petLoadId) return false;
 
     const desiredHeight = targetStage >= 2 ? 1.32 : 1.08;

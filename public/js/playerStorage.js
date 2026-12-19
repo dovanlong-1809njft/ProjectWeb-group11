@@ -1,4 +1,4 @@
-import { PET_CATALOG, STORAGE_KEYS } from "./petCatalog.js?v=4";
+import { PET_CATALOG, STORAGE_KEYS } from "./petCatalog.js?v=5";
 
 const PROFILE_VERSION = 1;
 

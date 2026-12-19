@@ -831,6 +831,67 @@ body {
   white-space: nowrap;
 }
 
+/* Chế độ mở rộng nút CHO ĂN: giữ nguyên vị trí CHO ĂN, ẩn 4 nút còn lại để chọn từng món thức ăn */
+.action-grid.is-feed-open {
+  grid-template-columns: 84px;
+  grid-auto-flow: column;
+  grid-auto-columns: 94px;
+}
+
+.action-grid.is-feed-open > #btn-play,
+.action-grid.is-feed-open > #btn-bag,
+.action-grid.is-feed-open > #btn-shop,
+.action-grid.is-feed-open > #btn-checkin {
+  display: none;
+}
+
+.feed-picker:not([hidden]) {
+  display: contents;
+}
+
+.action-btn.is-feed-active {
+  border-color: #d97706;
+  background: linear-gradient(180deg, #ffe7a8, #f4bd55);
+}
+
+:root[data-theme="dark"] .action-btn.is-feed-active {
+  background: linear-gradient(180deg, #5c431d, #3f2d12);
+  border-color: #f6b352;
+}
+
+.feed-item-btn {
+  animation: feedItemIn 0.16s ease-out both;
+}
+
+.feed-item-btn .action-label {
+  font-size: 10.5px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.feed-item-meta {
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #2f7d20;
+  line-height: 1;
+}
+
+:root[data-theme="dark"] .feed-item-meta {
+  color: #8ee687;
+}
+
+@keyframes feedItemIn {
+  from {
+    opacity: 0;
+    transform: translateX(-8px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
 /* Hiệu ứng chữ bay +XP */
 .floating-fx {
   position: absolute;
@@ -1168,6 +1229,12 @@ body.modal-open {
     box-shadow: none;
     backdrop-filter: none;
   }
+
+  .action-grid.is-feed-open {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+  }
 }
 
 @media (max-width: 640px) {
@@ -1368,6 +1435,11 @@ body.modal-open {
     gap: 10px;
     right: 20px;
     bottom: 20px;
+  }
+
+  :root[data-zoom="100"] .action-grid.is-feed-open {
+    grid-template-columns: 88px;
+    grid-auto-columns: 98px;
   }
 
   :root[data-zoom="100"] .action-btn {

@@ -1,13 +1,13 @@
-import { GameState } from "./gameState.js?v=7";
-import { PetScene3D } from "./scene3d.js?v=7";
-import { GameUI } from "./ui.js?v=7";
+import { GameState } from "./gameState.js?v=13";
+import { PetScene3D } from "./scene3d.js?v=12";
+import { GameUI } from "./ui.js?v=12";
 import { ZoomController } from "./zoomControl.js?v=4";
-import { FarmRunnerGame } from "./farmRunner.js?v=7";
+import { FarmRunnerGame } from "./farmRunner.js?v=11";
 import { FarmMemoryGame } from "./farmMemory.js?v=7";
-import { FarmCatcherGame } from "./farmCatcher.js?v=7";
-import { FarmFlappyGame } from "./farmFlappy.js?v=7";
-import { setupBagModal, setupShopDecor } from "./shop.js?v=8";
-import { setupCheckinModal } from "./checkin.js?v=7";
+import { FarmCatcherGame } from "./farmCatcher.js?v=11";
+import { FarmFlappyGame } from "./farmFlappy.js?v=11";
+import { setupBagModal, setupShopDecor } from "./shop.js?v=12";
+import { setupCheckinModal } from "./checkin.js?v=9";
 
 const state = new GameState();
 
@@ -15,8 +15,12 @@ if (!state.hasProfile()) {
   window.location.replace("select-pet.html");
 } else {
   let scene3d;
+  let closeFeedMenu = () => {};
   const ui = new GameUI({
-    onModalChange: (isOpen) => scene3d?.setPaused(isOpen),
+    onModalChange: (isOpen) => {
+      if (isOpen) closeFeedMenu();
+      scene3d?.setPaused(isOpen);
+    },
   });
   try {
     scene3d = new PetScene3D(document.getElementById("canvas-container"), {
@@ -35,11 +39,20 @@ if (!state.hasProfile()) {
 
   new ZoomController();
 
+  const actionDock = document.getElementById("action-dock");
+  const feedButton = document.getElementById("btn-feed");
+  const feedBtnLabel = document.getElementById("feed-btn-label");
+  const feedPicker = document.getElementById("feed-picker");
+  let isFeedMenuOpen = false;
+
   const refreshAll = () => {
     const snapshot = state.getSnapshot();
     ui.render(snapshot);
     scene3d?.setEnvironmentState(snapshot);
-    scene3d?.setPetModel(snapshot.petType, snapshot.petStage);
+    scene3d?.setPetModel(snapshot.petType, snapshot.petStage, snapshot.equippedSkin);
+    if (isFeedMenuOpen && (snapshot.feedFoodCount || 0) <= 0) {
+      closeFeedMenu();
+    }
   };
 
   refreshAll();
@@ -119,7 +132,7 @@ if (!state.hasProfile()) {
     if (!farmRunner.isMounted) farmRunner.open();
 
     try {
-      const loaded = await farmRunner.loadPet(snap.petType, snap.petStage);
+      const loaded = await farmRunner.loadPet(snap.petType, snap.petStage, snap.equippedSkin);
       if (loadId !== runnerLoadId || !loaded) return;
     } catch {
       if (loadId === runnerLoadId) {
@@ -182,13 +195,39 @@ if (!state.hasProfile()) {
     showPetActionFx(res, "bounce");
   }
 
-  // Nút FEED (tiêu thụ 1 phần Thức ăn hạt / Cỏ tươi từ Túi đồ, không khóa 20s)
+  // Nút CHO ĂN: mở rộng thanh dock chứa từng món thức ăn hiện có (ẩn 4 nút kia), bấm chọn món để ăn
   let feedInFlight = false;
-  document.getElementById("btn-feed").addEventListener("click", async () => {
+
+  const getOwnedFoods = () => {
+    const inv = state.getSnapshot().inventory || {};
+    return Object.entries(state.shopCatalog).filter(
+      ([id, item]) => item.category === "food" && (inv[id] || 0) > 0
+    );
+  };
+
+  closeFeedMenu = () => {
+    if (!isFeedMenuOpen) return;
+    isFeedMenuOpen = false;
+    actionDock?.classList.remove("is-feed-open");
+    if (actionDock) {
+      actionDock.style.left = "";
+      actionDock.style.right = "";
+    }
+    feedButton?.classList.remove("is-feed-active");
+    feedButton?.setAttribute("aria-expanded", "false");
+    if (feedBtnLabel) feedBtnLabel.textContent = "CHO ĂN";
+    if (feedPicker) {
+      feedPicker.hidden = true;
+      feedPicker.innerHTML = "";
+    }
+  };
+
+  const eatSelectedFood = async (itemId) => {
     if (feedInFlight) return;
     feedInFlight = true;
     try {
-      const res = await state.feed();
+      const res = await state.useInventoryItem(itemId);
+      closeFeedMenu();
       if (!res.ok) {
         ui.showFlyText(res.message);
         refreshAll();
@@ -199,6 +238,66 @@ if (!state.hasProfile()) {
     } finally {
       feedInFlight = false;
     }
+  };
+
+  const openFeedMenu = () => {
+    const foods = getOwnedFoods();
+    if (foods.length === 0) {
+      ui.showFlyText("Hết thức ăn rồi! Vào Cửa hàng mua thêm Thức ăn hoặc Cỏ tươi.");
+      return;
+    }
+    const inv = state.getSnapshot().inventory || {};
+    feedPicker.innerHTML = "";
+    foods.forEach(([id, item]) => {
+      const qty = inv[id] || 0;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "action-btn feed-item-btn";
+      btn.dataset.foodItem = id;
+      btn.title = `${item.name} (${item.desc})`;
+      btn.innerHTML = `
+        <span class="action-badge">${qty}</span>
+        <span class="action-art" aria-hidden="true"><img src="${item.image}" alt="" /></span>
+        <span class="action-label">${item.name}</span>
+        <span class="feed-item-meta">+${item.hunger} Độ no</span>
+      `;
+      btn.addEventListener("click", () => eatSelectedFood(id));
+      feedPicker.appendChild(btn);
+    });
+
+    isFeedMenuOpen = true;
+    if (actionDock && window.innerWidth > 920) {
+      actionDock.style.left = `${actionDock.offsetLeft}px`;
+      actionDock.style.right = "auto";
+    }
+    feedPicker.hidden = false;
+    actionDock?.classList.add("is-feed-open");
+    feedButton?.classList.add("is-feed-active");
+    feedButton?.setAttribute("aria-expanded", "true");
+    if (feedBtnLabel) feedBtnLabel.textContent = "ĐÓNG ✕";
+  };
+
+  feedButton?.addEventListener("click", () => {
+    if (feedInFlight) return;
+    if (isFeedMenuOpen) closeFeedMenu();
+    else openFeedMenu();
+  });
+
+  document.addEventListener("pointerdown", (event) => {
+    if (isFeedMenuOpen && actionDock && !actionDock.contains(event.target)) {
+      closeFeedMenu();
+    }
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && isFeedMenuOpen && !ui.activeModal) {
+      closeFeedMenu();
+      feedButton?.focus({ preventScroll: true });
+    }
+  });
+
+  window.addEventListener("resize", () => {
+    if (isFeedMenuOpen) closeFeedMenu();
   });
 
   // Nút PLAY -> mở Cửa sổ Chọn Mini-game & Bảng xếp hạng
@@ -476,7 +575,7 @@ if (!state.hasProfile()) {
     catcherHighScoreEl.textContent = String(snap.catcherHighScore);
     catcherResultOverlay.classList.add("hidden");
     catcherStartOverlay.classList.remove("hidden");
-    farmCatcher.open(snap.petType, snap.petStage);
+    farmCatcher.open(snap.petType, snap.petStage, snap.equippedSkin);
     ui.toggleModal(CATCHER_MODAL, true, playButton);
   });
 
@@ -505,7 +604,7 @@ if (!state.hasProfile()) {
     catcherHighScoreEl.textContent = String(snap.catcherHighScore);
     catcherResultOverlay.classList.add("hidden");
     catcherStageEl.focus({ preventScroll: true });
-    farmCatcher.open(snap.petType, snap.petStage);
+    farmCatcher.open(snap.petType, snap.petStage, snap.equippedSkin);
     farmCatcher.startRound();
   });
 
@@ -583,7 +682,7 @@ if (!state.hasProfile()) {
     if (!farmFlappy.isMounted) farmFlappy.open();
 
     try {
-      const loaded = await farmFlappy.loadPet(snap.petType, snap.petStage);
+      const loaded = await farmFlappy.loadPet(snap.petType, snap.petStage, snap.equippedSkin);
       if (loadId !== flappyLoadId || !loaded) return;
     } catch {
       if (loadId === flappyLoadId) {
@@ -913,11 +1012,6 @@ if (!state.hasProfile()) {
 
   document.getElementById("toggle-dark-theme").addEventListener("change", (e) => {
     state.setUiTheme(e.target.checked ? "dark" : "light");
-    refreshAll();
-  });
-
-  document.getElementById("toggle-sky-by-time").addEventListener("change", (e) => {
-    state.setSkyByTime(e.target.checked);
     refreshAll();
   });
 

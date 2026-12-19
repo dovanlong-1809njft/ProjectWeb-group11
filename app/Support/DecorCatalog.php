@@ -30,18 +30,23 @@ final class DecorCatalog
     public const SKINS = [
         'cat_white_tiger' => [
             'petType' => 'cat',
-            'name' => 'Bạch Hổ Hồng Hoang',
+            'name' => 'Bạch Hổ',
             'cost' => 45,
         ],
-        'cow_golden' => [
-            'petType' => 'cow',
-            'name' => 'Bò Hoàng Kim',
+        'dog_wolf' => [
+            'petType' => 'dog',
+            'name' => 'Sói Xám',
             'cost' => 35,
         ],
-        'dog_royal' => [
-            'petType' => 'dog',
-            'name' => 'Corgi Hoàng Gia',
+        'cow_boar' => [
+            'petType' => 'cow',
+            'name' => 'Heo Rừng',
             'cost' => 35,
+        ],
+        'cow_black_tortoise' => [
+            'petType' => 'cow',
+            'name' => 'Huyền Vũ',
+            'cost' => 50,
         ],
     ];
 

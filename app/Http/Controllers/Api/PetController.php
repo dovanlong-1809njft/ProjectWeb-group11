@@ -177,9 +177,7 @@ class PetController extends Controller
             if ($isAdmin && isset($body['timeMode']) && in_array($body['timeMode'], self::VALID_TIME_MODES, true)) {
                 $pet->time_mode = $body['timeMode'];
             }
-            if (array_key_exists('skyByTime', $body)) {
-                $pet->sky_by_time = (bool) $body['skyByTime'];
-            }
+            $pet->sky_by_time = true;
             if (isset($body['landscape']) && in_array($body['landscape'], DecorCatalog::landscapeCodes(), true)) {
                 $pet->landscape = $body['landscape'];
             }

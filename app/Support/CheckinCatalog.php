@@ -40,13 +40,13 @@ final class CheckinCatalog
             if ($day === 25) {
                 $rewards[] = [
                     'day' => 25,
-                    'label' => '10 KC + Skin Corgi Hoàng Gia',
-                    'shortLabel' => 'Skin Corgi',
+                    'label' => '10 KC + Skin Sói Xám',
+                    'shortLabel' => 'Skin Sói Xám',
                     'icon' => 'giftbox',
                     'diamonds' => 10,
                     'coins' => 0,
                     'items' => [],
-                    'skin' => 'dog_royal',
+                    'skin' => 'dog_wolf',
                     'special' => true,
                 ];
                 continue;
@@ -54,7 +54,7 @@ final class CheckinCatalog
             if ($day === 30) {
                 $rewards[] = [
                     'day' => 30,
-                    'label' => '15 KC + Skin Bạch Hổ Hồng Hoang',
+                    'label' => '15 KC + Skin Bạch Hổ',
                     'shortLabel' => 'Skin Bạch Hổ',
                     'icon' => 'giftbox',
                     'diamonds' => 15,

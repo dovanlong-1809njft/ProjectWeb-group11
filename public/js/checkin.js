@@ -1,3 +1,5 @@
+import { PET_SKINS } from "./decorCatalog.js?v=9";
+
 const ICON_PATHS = {
   diamond: "assets/items/diamond.png",
   coins: "assets/items/coins.png",
@@ -13,26 +15,36 @@ const EVENT_BANNERS = [
   {
     id: "event7",
     title: "Sự kiện 7 ngày",
-    image: "assets/items/event-banner-7d.jpg",
+    image: "assets/items/event-banner-7d.jpg?v=2",
     mode: "event7",
   },
 ];
 
-// Gom danh sách ảnh các món quà của 1 ô để xếp chồng bắt mắt khi có >= 2 món
+// Gom danh sách ảnh các món quà của 1 ô để xếp chồng bắt mắt (ưu tiên hiện ảnh Skin & đủ vật phẩm thật)
 function getRewardIcons(item) {
-  const icons = [];
-  if (item.special && item.icon === "giftbox") icons.push("giftbox");
-  if (item.diamonds > 0) icons.push("diamond");
-  if (item.coins > 0) icons.push("coins");
+  const entries = [];
+  const seen = new Set();
+  const pushEntry = (key, src, isSkin = false) => {
+    if (!src || seen.has(key)) return;
+    seen.add(key);
+    entries.push({ src, isSkin });
+  };
+
+  if (item.skin && PET_SKINS[item.skin]?.image) {
+    pushEntry(`skin:${item.skin}`, PET_SKINS[item.skin].image, true);
+  }
+  if (item.diamonds > 0) pushEntry("diamond", ICON_PATHS.diamond);
+  if (item.coins > 0) pushEntry("coins", ICON_PATHS.coins);
   if (item.items && typeof item.items === "object") {
     for (const code of Object.keys(item.items)) {
-      if (ICON_PATHS[code]) icons.push(code);
+      if (ICON_PATHS[code]) pushEntry(code, ICON_PATHS[code]);
     }
   }
-  if (icons.length === 0) {
-    icons.push(item.icon && ICON_PATHS[item.icon] ? item.icon : "diamond");
+  if (entries.length === 0) {
+    const fallbackKey = item.icon && ICON_PATHS[item.icon] ? item.icon : "diamond";
+    pushEntry(fallbackKey, ICON_PATHS[fallbackKey]);
   }
-  return [...new Set(icons)].slice(0, 3);
+  return entries.slice(0, 4);
 }
 
 function createRewardIconStack(item, compact = false) {
@@ -41,11 +53,11 @@ function createRewardIconStack(item, compact = false) {
   wrap.className = compact ? "reward-icon-stack is-compact" : "reward-icon-stack";
   wrap.dataset.count = String(icons.length);
 
-  icons.forEach((key, idx) => {
+  icons.forEach((entry, idx) => {
     const img = document.createElement("img");
-    img.src = ICON_PATHS[key] || ICON_PATHS.diamond;
+    img.src = entry.src;
     img.alt = "";
-    img.className = `reward-stack-img stack-pos-${idx}`;
+    img.className = `reward-stack-img stack-pos-${idx}${entry.isSkin ? " is-skin" : ""}`;
     wrap.appendChild(img);
   });
   return wrap;

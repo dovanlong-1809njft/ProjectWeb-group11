@@ -1,8 +1,8 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { PET_CATALOG } from "./petCatalog.js?v=4";
+import { PET_CATALOG } from "./petCatalog.js?v=5";
 import { loadAuthSession, syncAuthSession, updateSessionPet } from "./authStorage.js?v=4";
-import { loadPlayerProfile, savePlayerProfile } from "./playerStorage.js?v=4";
+import { loadPlayerProfile, savePlayerProfile } from "./playerStorage.js?v=5";
 import { ZoomController } from "./zoomControl.js?v=4";
 
 const petList = Object.values(PET_CATALOG);

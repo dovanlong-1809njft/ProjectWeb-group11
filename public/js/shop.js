@@ -1,5 +1,5 @@
-import { DECOR_OBJECTS, LANDSCAPES, PET_SKINS } from "./decorCatalog.js?v=5";
-import { PET_CATALOG } from "./petCatalog.js?v=4";
+import { DECOR_OBJECTS, LANDSCAPES, PET_SKINS } from "./decorCatalog.js?v=9";
+import { PET_CATALOG } from "./petCatalog.js?v=5";
 
 function connectCategories(id, feedbackIds = []) {
   const buttons = document.getElementById(id).querySelectorAll("button");

@@ -850,6 +850,39 @@
   z-index: 2;
 }
 
+.reward-icon-stack[data-count="4"] {
+  width: 148px;
+}
+
+.reward-icon-stack[data-count="4"] .reward-stack-img {
+  width: 42px;
+  height: 42px;
+}
+
+.reward-icon-stack[data-count="4"] .stack-pos-0 {
+  transform: translate(-38px, 3px) rotate(-10deg);
+  z-index: 1;
+}
+
+.reward-icon-stack[data-count="4"] .stack-pos-1 {
+  width: 46px;
+  height: 46px;
+  transform: translate(-12px, -3px) rotate(-4deg);
+  z-index: 3;
+}
+
+.reward-icon-stack[data-count="4"] .stack-pos-2 {
+  width: 46px;
+  height: 46px;
+  transform: translate(14px, 2px) rotate(5deg);
+  z-index: 2;
+}
+
+.reward-icon-stack[data-count="4"] .stack-pos-3 {
+  transform: translate(38px, 4px) rotate(10deg);
+  z-index: 4;
+}
+
 .reward-icon-stack.is-compact {
   width: 56px;
   height: 38px;
@@ -859,6 +892,24 @@
 .reward-icon-stack.is-compact .reward-stack-img {
   width: 30px;
   height: 30px;
+}
+
+.reward-icon-stack.is-compact .reward-stack-img.is-skin {
+  width: 42px;
+  height: 42px;
+}
+
+.reward-icon-stack.is-compact[data-count="2"] .reward-stack-img.is-skin.stack-pos-0 {
+  transform: translate(-10px, 0) rotate(0deg);
+  z-index: 2;
+}
+
+.reward-icon-stack.is-compact[data-count="2"] .stack-pos-0:has(+ .is-skin),
+.reward-icon-stack.is-compact[data-count="2"] .is-skin + .stack-pos-1 {
+  width: 24px;
+  height: 24px;
+  transform: translate(15px, 5px) rotate(8deg);
+  z-index: 3;
 }
 
 .reward-icon-stack.is-compact[data-count="1"] .stack-pos-0 {

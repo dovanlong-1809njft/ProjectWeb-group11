@@ -11,8 +11,8 @@ export const PET_CATALOG = {
       2: "Bò trưởng thành",
     },
     models: {
-      1: { url: "assets/models/cow_lv1.glb?v=8", desiredHeight: 0.85 },
-      2: { url: "assets/models/cow_lv2.glb?v=8", desiredHeight: 1.12 },
+      1: { url: "assets/models/cow_lv1.glb?v=10", desiredHeight: 0.85 },
+      2: { url: "assets/models/cow_lv2.glb?v=10", desiredHeight: 1.12 },
     },
   },
   dog: {
@@ -27,8 +27,8 @@ export const PET_CATALOG = {
       2: "Cún trưởng thành",
     },
     models: {
-      1: { url: "assets/models/corgi.glb?v=8", desiredHeight: 0.8 },
-      2: { url: "assets/models/corgi.glb?v=8", desiredHeight: 1.05 },
+      1: { url: "assets/models/corgi.glb?v=10", desiredHeight: 0.8 },
+      2: { url: "assets/models/corgi.glb?v=10", desiredHeight: 1.05 },
     },
   },
   cat: {
@@ -43,8 +43,8 @@ export const PET_CATALOG = {
       2: "Mèo trưởng thành",
     },
     models: {
-      1: { url: "assets/models/cat.glb?v=8", desiredHeight: 0.78 },
-      2: { url: "assets/models/cat.glb?v=8", desiredHeight: 1.0 },
+      1: { url: "assets/models/cat.glb?v=10", desiredHeight: 0.78 },
+      2: { url: "assets/models/cat.glb?v=10", desiredHeight: 1.0 },
     },
   },
 };
