@@ -12,10 +12,10 @@ use Illuminate\Support\Facades\Route;
 // Trang chủ Landing Page (giữ nguyên toàn bộ Frontend tĩnh trong public/)
 Route::get('/', static fn () => response()->file(public_path('index.html')));
 
-// API Backend Laravel (Session + Eloquent ORM kết nối MySQL 7 bảng)
+// API Backend Laravel (Session + CSRF + Eloquent ORM kết nối MySQL 9 bảng)
 Route::prefix('api')->group(function () {
-    Route::post('/register', [AuthController::class, 'register']);
-    Route::post('/login', [AuthController::class, 'login']);
+    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:5,1');
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/me', [AuthController::class, 'me']);
 

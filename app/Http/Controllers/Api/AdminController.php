@@ -34,8 +34,7 @@ class AdminController extends Controller
         $gameDay = $request->input('gameDay');
 
         $progress = DB::transaction(function () use ($user, $petType, $timeMode, $gameMinutes, $gameDay) {
-            $pet = UserPet::firstOrCreate(['user_id' => $user->id, 'pet_type' => $petType]);
-            $pet->refresh();
+            $pet = UserPet::findOrInit((int) $user->id, $petType, true);
 
             if (is_string($timeMode) && in_array($timeMode, self::VALID_TIME_MODES, true)) {
                 $pet->time_mode = $timeMode;
@@ -70,8 +69,7 @@ class AdminController extends Controller
         $resetStats = (bool) $request->boolean('resetStats', false);
 
         $progress = DB::transaction(function () use ($user, $petType, $addCoins, $addDiamonds, $addXp, $resetStats) {
-            $pet = UserPet::firstOrCreate(['user_id' => $user->id, 'pet_type' => $petType]);
-            $pet = UserPet::where('id', $pet->id)->lockForUpdate()->first();
+            $pet = UserPet::findOrInit((int) $user->id, $petType, true);
 
             $coins = (int) $pet->coins + $addCoins;
             $diamonds = (int) ($pet->diamonds ?? 0) + $addDiamonds;
@@ -136,10 +134,13 @@ class AdminController extends Controller
         $yesterday = now('Asia/Ho_Chi_Minh')->subDay()->toDateString();
         $monthKey = now('Asia/Ho_Chi_Minh')->format('Y-m');
 
-        $rec = UserCheckin::firstOrCreate(
-            ['user_id' => $user->id],
-            ['event_streak' => 0, 'month_key' => $monthKey, 'month_count' => 0]
-        );
+        DB::table('user_checkins')->insertOrIgnore([
+            'user_id' => $user->id,
+            'event_streak' => 0,
+            'month_key' => $monthKey,
+            'month_count' => 0,
+        ]);
+        $rec = UserCheckin::where('user_id', $user->id)->firstOrFail();
         $rec->event_last_date = $yesterday;
         $rec->month_last_date = $yesterday;
         $rec->save();

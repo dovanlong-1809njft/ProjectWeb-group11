@@ -1,4 +1,4 @@
-import { GameState } from "./gameState.js?v=13";
+import { GameState } from "./gameState.js?v=14";
 import { PetScene3D } from "./scene3d.js?v=12";
 import { GameUI } from "./ui.js?v=12";
 import { ZoomController } from "./zoomControl.js?v=4";
@@ -56,8 +56,12 @@ if (!state.hasProfile()) {
   };
 
   refreshAll();
-  state.syncFromServer().then((synced) => {
-    if (synced) refreshAll();
+  state.syncFromServer().then((syncResult) => {
+    if (syncResult?.unauthorized) {
+      window.location.replace("index.html");
+      return;
+    }
+    if (syncResult?.ok) refreshAll();
   });
 
   const RUNNER_MODAL = "modal-farm-runner";

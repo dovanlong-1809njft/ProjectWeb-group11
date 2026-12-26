@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\PetDecor;
 use App\Models\PetInventory;
 use App\Models\ShopItem;
 use App\Models\ShopTransaction;
@@ -43,10 +42,7 @@ class ShopController extends Controller
         }
 
         $result = DB::transaction(function () use ($user, $petType, $item) {
-            $pet = UserPet::firstOrCreate(
-                ['user_id' => $user->id, 'pet_type' => $petType]
-            );
-            $pet = UserPet::where('id', $pet->id)->lockForUpdate()->first();
+            $pet = UserPet::findOrInit((int) $user->id, $petType, true);
 
             $cost = (int) $item->cost_coins;
             if ((int) $pet->coins < $cost) {
@@ -113,10 +109,7 @@ class ShopController extends Controller
         }
 
         $result = DB::transaction(function () use ($user, $petType, $item) {
-            $pet = UserPet::firstOrCreate(
-                ['user_id' => $user->id, 'pet_type' => $petType]
-            );
-            $pet = UserPet::where('id', $pet->id)->lockForUpdate()->first();
+            $pet = UserPet::findOrInit((int) $user->id, $petType, true);
             PetInventory::ensureStarter((int) $pet->id);
 
             $row = DB::table('pet_inventory')
@@ -218,10 +211,7 @@ class ShopController extends Controller
         }
 
         $result = DB::transaction(function () use ($user, $petType, $itemType, $itemCode, $cost) {
-            $pet = UserPet::firstOrCreate(
-                ['user_id' => $user->id, 'pet_type' => $petType]
-            );
-            $pet = UserPet::where('id', $pet->id)->lockForUpdate()->first();
+            $pet = UserPet::findOrInit((int) $user->id, $petType, true);
 
             $alreadyUnlocked = $user->isAdmin() || UserUnlock::hasUnlock($user->id, $itemType, $itemCode);
             $chargedDiamonds = 0;
@@ -233,7 +223,7 @@ class ShopController extends Controller
                 $pet->diamonds = (int) $pet->diamonds - $cost;
                 $chargedDiamonds = $cost;
 
-                UserUnlock::firstOrCreate([
+                DB::table('user_unlocks')->insertOrIgnore([
                     'user_id' => $user->id,
                     'item_type' => $itemType,
                     'item_code' => $itemCode,
@@ -243,7 +233,7 @@ class ShopController extends Controller
             if ($itemType === 'landscape') {
                 $pet->landscape = $itemCode;
             } elseif ($itemType === 'decor') {
-                PetDecor::firstOrCreate([
+                DB::table('pet_decors')->insertOrIgnore([
                     'pet_id' => $pet->id,
                     'decor_code' => $itemCode,
                 ]);
@@ -308,7 +298,7 @@ class ShopController extends Controller
         }
 
         $progress = DB::transaction(function () use ($user, $petType, $skinCode) {
-            $pet = UserPet::firstOrCreate(['user_id' => $user->id, 'pet_type' => $petType]);
+            $pet = UserPet::findOrInit((int) $user->id, $petType, true);
             $pet->equipped_skin = $skinCode;
             $pet->save();
             return $pet->fresh()->toProgressArray((string) $user->ui_theme, $user);

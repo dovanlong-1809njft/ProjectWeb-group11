@@ -3,15 +3,11 @@
   --page-bg-grad: #fdf6e6;
   --wood-dark: #7a4924;
   --wood-mid: #a86b3b;
-  --wood-light: #d79d63;
   --panel-bg: #fbf2dd;
-  --panel-inner-border: #e6caa0;
   --card-bg: #fff8e8;
   --card-border: #dfbe8c;
   --text-main: #4a2d16;
   --text-muted: #7c5838;
-  --track-bg: #ab9270;
-  --track-border: #8a603b;
   --stage-border: #ffffff;
   --stage-outline: #d9c39e;
   --icon-bg: #f3e2be;
@@ -32,15 +28,11 @@
   --page-bg-grad: #1f232b;
   --wood-dark: #0f1116;
   --wood-mid: #3a4150;
-  --wood-light: #525b6e;
   --panel-bg: #232730;
-  --panel-inner-border: #333a47;
   --card-bg: #2b303b;
   --card-border: #434b5c;
   --text-main: #eef2f7;
   --text-muted: #a6b0c2;
-  --track-bg: #171a21;
-  --track-border: #4b5466;
   --stage-border: #2e3440;
   --stage-outline: #434c5e;
   --icon-bg: #2d3340;
@@ -188,11 +180,6 @@ body {
 
 :root[data-theme="dark"] .coin-pill {
   background: rgba(35, 39, 48, 0.88);
-}
-
-.coin-icon {
-  font-size: 15px;
-  line-height: 1;
 }
 
 .coin-amount {
@@ -1069,6 +1056,7 @@ body.modal-open {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 12px;
   padding: 10px 12px;
   background: var(--card-bg);
@@ -1271,10 +1259,6 @@ body.modal-open {
     min-width: auto;
   }
 
-  .clock-period-tag {
-    display: none;
-  }
-
   .account-pill {
     padding: 4px 8px;
     font-size: 11.5px;
@@ -1472,10 +1456,6 @@ body.modal-open {
   font-weight: 900;
   letter-spacing: 0.4px;
   vertical-align: middle;
-}
-
-.account-box {
-  flex-wrap: wrap;
 }
 
 .account-actions {

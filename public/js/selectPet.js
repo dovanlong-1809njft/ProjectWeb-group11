@@ -1,8 +1,8 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { PET_CATALOG } from "./petCatalog.js?v=5";
-import { loadAuthSession, syncAuthSession, updateSessionPet } from "./authStorage.js?v=4";
-import { loadPlayerProfile, savePlayerProfile } from "./playerStorage.js?v=5";
+import { loadAuthSession, syncAuthSession, updateSessionPet } from "./authStorage.js?v=5";
+import { loadPlayerProfile, savePlayerProfile } from "./playerStorage.js?v=6";
 import { ZoomController } from "./zoomControl.js?v=4";
 
 const petList = Object.values(PET_CATALOG);
@@ -384,11 +384,21 @@ startForm.addEventListener("submit", async (e) => {
   startBtn.disabled = true;
 
   try {
-    savePlayerProfile(username, activePet.id);
-    await updateSessionPet(activePet.id, username);
+    const serverRes = await updateSessionPet(activePet.id, username);
+    if (!serverRes?.ok) {
+      startBtn.disabled = false;
+      formErrorEl.textContent = serverRes?.message || "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.";
+      if (serverRes?.status === 401) {
+        window.setTimeout(() => {
+          window.location.replace("index.html");
+        }, 900);
+      }
+      return;
+    }
+    savePlayerProfile(serverRes.account?.displayName || username, activePet.id, serverRes.account?.id ?? null);
   } catch {
     startBtn.disabled = false;
-    formErrorEl.textContent = "Không thể lưu tài khoản. Hãy kiểm tra quyền lưu dữ liệu của trình duyệt.";
+    formErrorEl.textContent = "Không thể lưu tài khoản. Hãy kiểm tra kết nối máy chủ.";
     return;
   }
   window.location.href = "game.html";
@@ -401,7 +411,10 @@ usernameInput.addEventListener("input", () => {
 loadSavedProfileHint();
 selectByIndex(activeIndex);
 syncAuthSession().then((session) => {
-  if (!session) return;
+  if (!session) {
+    window.location.replace("index.html");
+    return;
+  }
   if (!usernameInput.value.trim()) {
     usernameInput.value = session.displayName;
   }

@@ -1,9 +1,21 @@
 import { PET_CATALOG, STORAGE_KEYS } from "./petCatalog.js?v=5";
 
-const PROFILE_VERSION = 1;
+const PROFILE_VERSION = 2;
+const AUTH_SESSION_KEY = "pet_game_auth_session";
 
-function progressKey({ username, petType }) {
-  return STORAGE_KEYS.PROGRESS_PREFIX + JSON.stringify([username, petType]);
+function getActiveAuthUserId() {
+  try {
+    const session = JSON.parse(localStorage.getItem(AUTH_SESSION_KEY));
+    return Number.isSafeInteger(session?.id) ? session.id : null;
+  } catch {
+    return null;
+  }
+}
+
+// Tách cache localStorage theo userId để 2 tài khoản trùng tên hiển thị không bao giờ ghi đè nhau
+function progressKey({ userId, username, petType }) {
+  const ownerKey = Number.isSafeInteger(userId) ? `uid:${userId}` : username;
+  return STORAGE_KEYS.PROGRESS_PREFIX + JSON.stringify([ownerKey, petType]);
 }
 
 export function loadPlayerProfile() {
@@ -11,18 +23,23 @@ export function loadPlayerProfile() {
     const profile = JSON.parse(localStorage.getItem(STORAGE_KEYS.PROFILE));
     const username = typeof profile?.username === "string" ? profile.username.trim().normalize() : "";
     if (username.length < 2 || username.length > 20 || !PET_CATALOG[profile?.petType]?.available) return null;
-    return { ...profile, username };
+    const userId = Number.isSafeInteger(profile?.userId) ? profile.userId : getActiveAuthUserId();
+    return { ...profile, username, userId };
   } catch {
     return null;
   }
 }
 
-export function savePlayerProfile(username, petType) {
+export function savePlayerProfile(username, petType, userId = null) {
   const previous = loadPlayerProfile();
-  if (previous) loadPlayerProgress(previous);
+  const resolvedUserId = Number.isSafeInteger(userId) ? userId : getActiveAuthUserId();
+  const samePlayer =
+    previous?.userId === resolvedUserId &&
+    previous?.username === username &&
+    previous?.petType === petType;
 
-  const samePlayer = previous?.username === username && previous?.petType === petType;
   localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify({
+    userId: resolvedUserId,
     username,
     petType,
     createdAt: samePlayer ? previous.createdAt : Date.now(),
@@ -36,16 +53,6 @@ export function loadPlayerProgress(profile) {
   try {
     const saved = JSON.parse(localStorage.getItem(progressKey(profile)));
     if (saved && typeof saved === "object" && !Array.isArray(saved)) return saved;
-    if (profile.version === PROFILE_VERSION) return {};
-
-    // The previous build stored only one record. Migrate it for an existing profile.
-    const score = Number(localStorage.getItem(STORAGE_KEYS.LEGACY_RUNNER_HIGHSCORE));
-    if (Number.isSafeInteger(score) && score > 0) {
-      const legacyProgress = { runnerHighScore: score };
-      savePlayerProgress(profile, legacyProgress);
-      localStorage.removeItem(STORAGE_KEYS.LEGACY_RUNNER_HIGHSCORE);
-      return legacyProgress;
-    }
   } catch {
     // Ignore corrupt or inaccessible saved data.
   }
