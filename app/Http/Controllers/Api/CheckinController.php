@@ -7,7 +7,6 @@ use App\Models\PetInventory;
 use App\Models\User;
 use App\Models\UserCheckin;
 use App\Models\UserPet;
-use App\Models\UserUnlock;
 use App\Support\CheckinCatalog;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -29,13 +28,22 @@ class CheckinController extends Controller
         return now('Asia/Ho_Chi_Minh')->format('Y-m');
     }
 
-    private function getOrCreateRecord(User $user): UserCheckin
+    private function getOrCreateRecord(User $user, bool $forUpdate = false): UserCheckin
     {
         $monthKey = $this->monthKey();
-        $rec = UserCheckin::firstOrCreate(
-            ['user_id' => $user->id],
-            ['event_streak' => 0, 'month_key' => $monthKey, 'month_count' => 0]
-        );
+        DB::table('user_checkins')->insertOrIgnore([
+            'user_id' => $user->id,
+            'event_streak' => 0,
+            'month_key' => $monthKey,
+            'month_count' => 0,
+        ]);
+
+        $query = UserCheckin::where('user_id', $user->id);
+        if ($forUpdate) {
+            $query->lockForUpdate();
+        }
+        $rec = $query->firstOrFail();
+
         if ($rec->month_key !== $monthKey) {
             $rec->month_key = $monthKey;
             $rec->month_count = 0;
@@ -45,14 +53,19 @@ class CheckinController extends Controller
         return $rec;
     }
 
+    private function isSameDate(mixed $dbDate, string $today): bool
+    {
+        return $dbDate !== null && substr((string) $dbDate, 0, 10) === $today;
+    }
+
     private function formatPayload(UserCheckin $rec, bool $isAdmin = false): array
     {
         $today = $this->todayString();
-        $eventClaimedToday = $rec->event_last_date === $today;
+        $eventClaimedToday = $this->isSameDate($rec->event_last_date, $today);
         $eventCompleted = (int) $rec->event_streak >= 7;
         $canClaimEvent = !$eventCompleted && ($isAdmin || !$eventClaimedToday);
 
-        $monthClaimedToday = $rec->month_last_date === $today;
+        $monthClaimedToday = $this->isSameDate($rec->month_last_date, $today);
         $monthCompleted = (int) $rec->month_count >= 30;
         $canClaimMonth = !$monthCompleted && ($isAdmin || !$monthClaimedToday);
 
@@ -119,14 +132,13 @@ class CheckinController extends Controller
         $monthKey = $this->monthKey();
 
         $result = DB::transaction(function () use ($user, $tab, $petType, $today, $monthKey) {
-            $rec = $this->getOrCreateRecord($user);
-            $rec = UserCheckin::where('user_id', $user->id)->lockForUpdate()->first();
+            $rec = $this->getOrCreateRecord($user, true);
 
             if ($tab === 'event7') {
                 if ((int) $rec->event_streak >= 7) {
                     return ['ok' => false, 'status' => 400, 'message' => 'Bạn đã hoàn thành toàn bộ Sự kiện 7 ngày!'];
                 }
-                if (!$user->isAdmin() && $rec->event_last_date === $today) {
+                if (!$user->isAdmin() && $this->isSameDate($rec->event_last_date, $today)) {
                     return ['ok' => false, 'status' => 400, 'message' => 'Hôm nay bạn đã điểm danh Sự kiện 7 ngày rồi!'];
                 }
                 $dayIndex = (int) $rec->event_streak;
@@ -142,7 +154,7 @@ class CheckinController extends Controller
                 if ((int) $rec->month_count >= 30) {
                     return ['ok' => false, 'status' => 400, 'message' => 'Bạn đã điểm danh đủ 30 ngày trong tháng này!'];
                 }
-                if (!$user->isAdmin() && $rec->month_last_date === $today) {
+                if (!$user->isAdmin() && $this->isSameDate($rec->month_last_date, $today)) {
                     return ['ok' => false, 'status' => 400, 'message' => 'Hôm nay bạn đã điểm danh Tháng rồi!'];
                 }
                 $dayIndex = (int) $rec->month_count;
@@ -152,8 +164,7 @@ class CheckinController extends Controller
             }
             $rec->save();
 
-            $pet = UserPet::firstOrCreate(['user_id' => $user->id, 'pet_type' => $petType]);
-            $pet = UserPet::where('id', $pet->id)->lockForUpdate()->first();
+            $pet = UserPet::findOrInit((int) $user->id, $petType, true);
 
             if (!empty($reward['diamonds'])) {
                 $pet->diamonds = (int) ($pet->diamonds ?? 0) + (int) $reward['diamonds'];
@@ -168,7 +179,7 @@ class CheckinController extends Controller
             }
 
             if (!empty($reward['skin'])) {
-                UserUnlock::firstOrCreate([
+                DB::table('user_unlocks')->insertOrIgnore([
                     'user_id' => $user->id,
                     'item_type' => 'skin',
                     'item_code' => (string) $reward['skin'],

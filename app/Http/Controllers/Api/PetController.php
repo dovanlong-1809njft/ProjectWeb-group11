@@ -50,10 +50,7 @@ class PetController extends Controller
             }
             $user->save();
 
-            $pet = UserPet::firstOrCreate(
-                ['user_id' => $user->id, 'pet_type' => $petType]
-            );
-            $pet->refresh();
+            $pet = UserPet::findOrInit((int) $user->id, $petType);
 
             return [
                 'account' => $user->toAccountArray(),
@@ -78,10 +75,7 @@ class PetController extends Controller
             $petType = 'cow';
         }
 
-        $pet = UserPet::firstOrCreate(
-            ['user_id' => $user->id, 'pet_type' => $petType]
-        );
-        $pet->refresh();
+        $pet = UserPet::findOrInit((int) $user->id, $petType);
 
         return response()->json([
             'ok' => true,
@@ -150,10 +144,10 @@ class PetController extends Controller
                 $user->save();
             }
 
-            $pet = UserPet::firstOrCreate(
-                ['user_id' => $user->id, 'pet_type' => $petType]
-            );
-            $pet->refresh();
+            $pet = UserPet::findOrInit((int) $user->id, $petType, true);
+
+            $prevCoins = (int) $pet->coins;
+            $prevLevel = (int) $pet->level;
 
             $intFields = [
                 'level' => ['col' => 'level', 'min' => 1, 'max' => 9999],
@@ -170,8 +164,20 @@ class PetController extends Controller
 
             foreach ($intFields as $key => $cfg) {
                 if (array_key_exists($key, $body) && is_numeric($body[$key])) {
-                    $pet->{$cfg['col']} = max($cfg['min'], min($cfg['max'], (int) $body[$key]));
+                    $val = max($cfg['min'], min($cfg['max'], (int) $body[$key]));
+                    // Chống user thường sửa tay số xu/cấp nhảy vọt bất thường qua DevTools
+                    if (!$isAdmin && $key === 'coins') {
+                        $val = min($val, $prevCoins + 350);
+                    }
+                    if (!$isAdmin && $key === 'level') {
+                        $val = max($prevLevel, min($val, $prevLevel + 2));
+                    }
+                    $pet->{$cfg['col']} = $val;
                 }
+            }
+
+            if ((int) $pet->xp >= (int) $pet->xp_to_next) {
+                $pet->xp = max(0, (int) $pet->xp_to_next - 1);
             }
 
             if ($isAdmin && isset($body['timeMode']) && in_array($body['timeMode'], self::VALID_TIME_MODES, true)) {

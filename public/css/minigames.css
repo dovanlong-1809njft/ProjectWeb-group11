@@ -765,29 +765,6 @@
   }
 }
 
-@media (max-width: 560px) {
-  .memory-stage {
-    padding: 10px;
-  }
-
-  .memory-grid {
-    gap: 7px;
-  }
-
-  .memory-card {
-    aspect-ratio: 3 / 3.8;
-  }
-
-  .memory-card-face {
-    border-radius: 8px;
-  }
-
-  .memory-card-label {
-    padding: 3px 4px;
-    font-size: 10px;
-  }
-}
-
 /* === MINI-GAME: HỨNG CỎ VÀNG === */
 .catcher-timer-stat.is-low strong {
   color: #e03131;
@@ -827,8 +804,25 @@
 }
 
 @media (max-width: 560px) {
-  .catcher-stage {
-    padding: 0;
+  .memory-stage {
+    padding: 10px;
+  }
+
+  .memory-grid {
+    gap: 7px;
+  }
+
+  .memory-card {
+    aspect-ratio: 3 / 3.8;
+  }
+
+  .memory-card-face {
+    border-radius: 8px;
+  }
+
+  .memory-card-label {
+    padding: 3px 4px;
+    font-size: 10px;
   }
 
   .catcher-canvas {

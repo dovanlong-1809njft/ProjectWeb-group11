@@ -56,7 +56,6 @@ export class GameUI {
       hubFlappyHighScore: document.getElementById("hub-flappy-highscore"),
       feedButton: document.getElementById("btn-feed"),
       feedCountBadge: document.getElementById("feed-count-badge"),
-      bagButton: document.getElementById("btn-bag"),
       bagCountBadge: document.getElementById("bag-count-badge"),
     };
 

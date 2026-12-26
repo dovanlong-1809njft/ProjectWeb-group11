@@ -3,35 +3,45 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Nông Trại Thú Ảo 3D — Trang Chủ</title>
-  <link rel="stylesheet" href="css/landing.css" />
+  <title>Nông Trại Thú Ảo 3D — Nhận Nuôi &amp; Chăm Sóc Thú Cưng Trực Tuyến</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="css/landing.css?v=12" />
 </head>
-<body>
-  <!-- THANH ĐIỀU HƯỚNG -->
+<body id="top">
+  <!-- THANH ĐIỀU HƯỚNG TỐI GIẢN -->
   <header class="site-header">
     <div class="container header-inner">
       <a href="index.html" class="brand">
-        <span class="brand-icon" aria-hidden="true">🐾</span>
-        <span>Nông Trại Thú Ảo 3D</span>
+        <img src="assets/pets/cow-avatar.png" alt="" class="brand-emblem" />
+        <span class="brand-name">Nông Trại Thú Ảo 3D</span>
       </a>
 
       <nav id="main-nav" class="nav-links" aria-label="Điều hướng chính">
-        <a href="#features">Tính năng</a>
-        <a href="#pets">Thú cưng</a>
+        <a href="#about">Giới thiệu</a>
+        <a href="#companions">Thú cưng</a>
         <a href="#minigames">Mini-game</a>
-        <a href="#guide">Hướng dẫn</a>
+        <a href="#rhythm">Ngày &amp; Đêm</a>
+        <a href="#events">Sự kiện</a>
       </nav>
 
       <div class="header-actions">
         <div id="guest-actions" class="header-actions">
-          <button type="button" class="btn btn-outline" data-open-auth="login">Đăng nhập</button>
-          <button type="button" class="btn btn-primary" data-open-auth="register">Đăng ký</button>
+          <button type="button" class="btn btn-ghost" data-open-auth="login">Đăng nhập</button>
+          <button type="button" class="btn btn-primary" data-open-auth="register">Chơi ngay</button>
         </div>
 
         <div id="user-actions" class="header-actions hidden">
-          <span class="session-badge">👤 <span id="session-user-name">Người chơi</span></span>
+          <span class="session-badge">
+            <span class="session-dot" aria-hidden="true"></span>
+            <span id="session-user-name">Người chơi</span>
+          </span>
           <a id="header-play-link" href="select-pet.html" class="btn btn-primary">Vào nông trại</a>
-          <button type="button" id="btn-logout-home" class="btn btn-outline">Đăng xuất</button>
+          <button type="button" id="btn-logout-home" class="btn btn-ghost">Đăng xuất</button>
         </div>
 
         <button
@@ -42,245 +52,438 @@
           aria-controls="main-nav"
           aria-label="Mở menu điều hướng"
         >
-          ☰
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="4" y1="7" x2="20" y2="7" />
+            <line x1="4" y1="12" x2="20" y2="12" />
+            <line x1="4" y1="17" x2="20" y2="17" />
+          </svg>
         </button>
       </div>
     </div>
   </header>
 
-  <!-- PHẦN GIỚI THIỆU CHÍNH (HERO) -->
   <main>
+    <!-- MÀN HÌNH ĐẦU TIÊN: NỀN MỜ NHẸ VẪN RÕ CẢNH + CHỮ LỚN CĂN GIỮA -->
     <section class="hero">
-      <div class="container hero-grid">
-        <div>
-          <span class="hero-pill">🌱 Website Nuôi Thú Cưng Ảo 3D Trực Tuyến</span>
-          <h1>Nhận nuôi, chăm sóc &amp; chơi cùng thú cưng 3D ngay trên trình duyệt</h1>
-          <p class="hero-desc">
-            Chọn cho mình một người bạn đồng hành đáng yêu, theo dõi các chỉ số sức khỏe,
-            trang trí nông trại theo chu kỳ Ngày – Đêm, điểm danh nhận Kim cương mở khóa trang phục 3D
-            và thử sức với 4 mini-game kiếm xu nhận thưởng.
+      <div class="hero-backdrop" aria-hidden="true"></div>
+      <div class="hero-scrim" aria-hidden="true"></div>
+
+      <div class="container hero-center">
+        <p class="hero-eyebrow">Thế Giới Nuôi Thú 3D Trực Tuyến</p>
+        <h1>Nông Trại Thú Ảo 3D</h1>
+        <p class="hero-desc">
+          Bước vào thảo nguyên xanh mướt, đồng hành cùng những người bạn 3D sống động,
+          tận hưởng những ngày êm đềm và viết nên câu chuyện nông trại của riêng bạn.
+        </p>
+
+        <div id="hero-guest-cta" class="hero-cta">
+          <button type="button" class="btn btn-primary btn-xl" data-open-auth="register">
+            Chơi miễn phí ngay
+          </button>
+          <button type="button" class="btn btn-outline btn-xl" data-open-auth="login">
+            Đăng nhập
+          </button>
+        </div>
+
+        <div id="hero-user-cta" class="hero-cta hidden">
+          <a id="hero-play-link" href="select-pet.html" class="btn btn-primary btn-xl">
+            Vào nông trại ngay
+          </a>
+          <a href="#companions" class="btn btn-outline btn-xl">
+            Khám phá tính năng
+          </a>
+        </div>
+      </div>
+
+      <a href="#about" class="scroll-cue" aria-label="Cuộn xuống để khám phá">
+        <span>Khám phá</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 12 15 18 9" />
+        </svg>
+      </a>
+    </section>
+
+    <!-- PHẦN 2: GIỚI THIỆU GAMEPLAY & GIÁ TRỊ TRẢI NGHIỆM -->
+    <section id="about" class="section">
+      <div class="container about-grid">
+        <div class="about-story">
+          <p class="section-kicker">Giới thiệu</p>
+          <h2>Không gian thư giãn cùng người bạn 3D của riêng bạn</h2>
+          <p>
+            <strong>Nông Trại Thú Ảo 3D</strong> mang đến trải nghiệm chăm sóc thú cưng sống động
+            ngay trên trình duyệt. Bạn có thể xoay ngắm thú cưng ở mọi góc độ, vuốt ve tương tác trực tiếp,
+            chăm lo từng bữa ăn, giấc ngủ và dõi theo bé lớn lên qua từng chặng đường.
           </p>
-
-          <div id="hero-guest-cta" class="hero-cta">
-            <button type="button" class="btn btn-primary btn-lg" data-open-auth="register">
-              Bắt đầu nhận nuôi ngay
-            </button>
-            <button type="button" class="btn btn-outline btn-lg" data-open-auth="login">
-              Đã có tài khoản? Đăng nhập
-            </button>
-          </div>
-
-          <div id="hero-user-cta" class="hero-cta hidden">
-            <a id="hero-play-link" href="select-pet.html" class="btn btn-primary btn-lg">
-              Vào nông trại ngay
-            </a>
-            <a href="#features" class="btn btn-outline btn-lg">
-              Khám phá tính năng
-            </a>
-          </div>
-          <p class="hero-note">
-            Hỗ trợ lưu tiến trình tự động theo tài khoản trên trình duyệt, tương thích máy tính và điện thoại.
+          <p>
+            Được tạo ra như một góc nghỉ nhẹ nhàng sau những giờ học tập và làm việc căng thẳng,
+            trò chơi giúp bạn thả lỏng tinh thần, duy trì thói quen quan tâm tích cực mỗi ngày
+            và xây dựng một khu nông trại mang đậm dấu ấn cá nhân.
           </p>
         </div>
 
-        <aside class="hero-showcase" aria-label="Xem trước thú cưng">
-          <div class="showcase-header">
-            <span>Bộ sưu tập thú cưng 3D</span>
-            <span class="showcase-tag">3 Loài có sẵn</span>
-          </div>
-          <div class="showcase-pets">
-            <div class="mini-pet-card">
-              <img src="assets/pets/cow-avatar.png" alt="Bò Sữa" />
-              <strong>Bò Sữa</strong>
-            </div>
-            <div class="mini-pet-card">
-              <img src="assets/pets/corgi-avatar.png" alt="Cún Corgi" />
-              <strong>Cún Corgi</strong>
-            </div>
-            <div class="mini-pet-card">
-              <img src="assets/pets/cat-avatar.png" alt="Mèo Mướp" />
-              <strong>Mèo Mướp</strong>
+        <div class="about-pillars">
+          <div class="about-pillar">
+            <span class="pillar-num">01</span>
+            <div>
+              <h3>Chăm sóc &amp; gắn kết theo thời gian thực</h3>
+              <p>
+                Theo dõi sức khỏe, độ no và tinh thần của thú cưng mỗi ngày; từng hành động chăm sóc
+                đều giúp bé vui vẻ hơn, trưởng thành và tiến hóa rõ rệt.
+              </p>
             </div>
           </div>
-          <div class="showcase-stats">
-            <span>❤ Sức khỏe</span>
-            <span>🥣 Độ no</span>
-            <span>😊 Tinh thần</span>
-          </div>
-        </aside>
-      </div>
-    </section>
 
-    <!-- TÍNH NĂNG NỔI BẬT -->
-    <section id="features" class="section">
-      <div class="container">
-        <div class="section-head">
-          <h2>Trải nghiệm chăm sóc sống động</h2>
-          <p>Kết hợp mô hình 3D Three.js với cơ chế nuôi dưỡng và cá nhân hóa nông trại.</p>
-        </div>
+          <div class="about-pillar">
+            <span class="pillar-num">02</span>
+            <div>
+              <h3>Giải trí nhẹ nhàng, giảm căng thẳng</h3>
+              <p>
+                Kết hợp nhịp chăm sóc êm đềm cùng các mini-game vui nhộn ngắn gọn — mở web là chơi ngay
+                mà không cần cài đặt nặng máy.
+              </p>
+            </div>
+          </div>
 
-        <div class="grid-3">
-          <article class="card">
-            <div class="card-icon">🧸</div>
-            <h3>Mô hình 3D xoay 360°</h3>
-            <p>Quan sát thú cưng trực tiếp trên sân chơi Three.js, kéo xoay mọi góc và thu phóng mượt mà.</p>
-          </article>
-          <article class="card">
-            <div class="card-icon">⭐</div>
-            <h3>Tiến hóa &amp; Trang phục 3D</h3>
-            <p>Cho ăn, tích lũy XP giúp thú lên cấp và mở khóa nhiều bộ trang phục 3D độc đáo như Bạch Hổ, Huyền Vũ, Sói.</p>
-          </article>
-          <article class="card">
-            <div class="card-icon">📅</div>
-            <h3>Điểm danh 7–30 ngày</h3>
-            <p>Đăng nhập mỗi ngày để nhận Kim cương, Xu và quà mốc giúp mở khóa trang trí và skin mới.</p>
-          </article>
-          <article class="card">
-            <div class="card-icon">🌅</div>
-            <h3>Chu kỳ Ngày &amp; Đêm</h3>
-            <p>Thay đổi ánh sáng Ban ngày, Hoàng hôn, Ban đêm tự động hoặc tùy chỉnh nhiều phong cảnh sân vườn.</p>
-          </article>
-          <article class="card">
-            <div class="card-icon">🎒</div>
-            <h3>Cửa hàng &amp; Túi đồ</h3>
-            <p>Mua sắm thức ăn, thuốc bổ, bóng đồ chơi, vật trang trí và quản lý toàn bộ vật phẩm gọn gàng trong túi đồ.</p>
-          </article>
-          <article class="card">
-            <div class="card-icon">💾</div>
-            <h3>Lưu tiến độ &amp; Xếp hạng</h3>
-            <p>Mỗi tài khoản lưu trữ độc lập chỉ số, xu, kim cương, đồ trang trí và bảng xếp hạng kỷ lục mini-game.</p>
-          </article>
+          <div class="about-pillar">
+            <span class="pillar-num">03</span>
+            <div>
+              <h3>Tự do làm đẹp nông trại của riêng mình</h3>
+              <p>
+                Thay đổi phong cảnh, bài trí sân vườn, khoác lên những bộ trang phục 3D độc đáo
+                và lưu giữ trọn vẹn tiến độ theo tài khoản cá nhân.
+              </p>
+            </div>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- GIỚI THIỆU 3 LOÀI THÚ -->
-    <section id="pets" class="section section-alt">
-      <div class="container">
-        <div class="section-head">
-          <h2>Chọn người bạn đồng hành của bạn</h2>
-          <p>Mỗi loài thú có ngoại hình 3D riêng và tên gọi phát triển theo từng giai đoạn.</p>
+    <!-- PHẦN 3: SLIDER 3 THÚ CƯNG TỰ ĐỘNG TRƯỢT (NỀN ẤM DỊU MẮT) -->
+    <section id="companions" class="companion-carousel-section section-tinted">
+      <div class="container carousel-inner">
+        <div class="carousel-head">
+          <p class="section-kicker">Thú cưng 3D</p>
+          <h2>Những người bạn đang chờ bạn tại nông trại</h2>
         </div>
 
-        <div class="grid-3">
-          <article class="card pet-feature-card">
-            <img src="assets/pets/cow-avatar.png" alt="Bò Sữa" />
-            <h3>🐄 Bò Sữa</h3>
-            <p>Hiền lành, thích ăn cỏ tươi và chạy nhảy trên đồng cỏ. Có mô hình tiến hóa riêng ở Cấp 2.</p>
-            <span class="pet-badge">Có sẵn</span>
-          </article>
-          <article class="card pet-feature-card">
-            <img src="assets/pets/corgi-avatar.png" alt="Cún Corgi" />
-            <h3>🐕 Cún Corgi</h3>
-            <p>Năng động, thân thiện và luôn sẵn sàng tham gia các thử thách vượt rào cùng bạn.</p>
-            <span class="pet-badge">Có sẵn</span>
-          </article>
-          <article class="card pet-feature-card">
-            <img src="assets/pets/cat-avatar.png" alt="Mèo Mướp" />
-            <h3>🐈 Mèo Mướp</h3>
-            <p>Lanh lợi, thích khám phá sân vườn và rất giỏi trong các trò chơi nhanh tay tinh mắt.</p>
-            <span class="pet-badge">Có sẵn</span>
-          </article>
+        <div class="carousel-stage-wrap" id="companion-carousel">
+          <button type="button" id="btn-prev-companion" class="carousel-arrow carousel-arrow-prev" aria-label="Thú cưng trước">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+          </button>
+
+          <div class="carousel-card" id="companion-slide">
+            <div class="carousel-visual">
+              <img
+                id="companion-image"
+                src="assets/pets/cow-avatar.png"
+                alt="Bò Sữa"
+                class="companion-image is-portrait"
+              />
+            </div>
+
+            <div class="carousel-copy">
+              <span id="companion-tag" class="companion-tag">Thú cưng khởi đầu</span>
+              <h3 id="companion-name">Bò Sữa</h3>
+              <p id="companion-desc" class="companion-desc">
+                Hiền lành, thân thiện và luôn yêu thích những buổi sớm trong lành trên đồng cỏ xanh mướt.
+              </p>
+              <div class="carousel-cta-row">
+                <button type="button" class="btn btn-primary" id="btn-companion-cta" data-open-auth="register">
+                  Đồng hành ngay
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <button type="button" id="btn-next-companion" class="carousel-arrow carousel-arrow-next" aria-label="Thú cưng tiếp theo">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="carousel-footer-bar">
+          <div id="carousel-dots" class="carousel-dots" role="tablist" aria-label="Chuyển nhanh thú cưng"></div>
+          <span id="carousel-counter" class="carousel-counter">01 / 03</span>
         </div>
       </div>
     </section>
 
-    <!-- 4 MINI-GAME -->
+    <!-- PHẦN 4: 4 MINI-GAME (GIỚI THIỆU GỌN, SẮC NÉT) -->
     <section id="minigames" class="section">
       <div class="container">
-        <div class="section-head">
-          <h2>4 Mini-game kiếm Xu &amp; XP</h2>
-          <p>Giữ cho thú cưng luôn vui vẻ và kiếm thêm xu mua thức ăn, vitamin hoặc đồ trang trí.</p>
+        <div class="section-header">
+          <p class="section-kicker">Giải trí cùng thú cưng</p>
+          <h2>Bốn trò chơi nhỏ đầy màu sắc</h2>
+          <p class="section-sub">
+            Từ những bước chạy vượt rào hào hứng đến chuyến bay giữa bầu trời trong xanh,
+            mỗi trò chơi mang lại một khoảnh khắc thư giãn khác nhau cho bạn và thú cưng.
+          </p>
         </div>
 
-        <div class="grid-4">
-          <article class="card minigame-feature-card">
-            <img src="assets/minigames/runner.jpg" alt="Nông Trại Vượt Rào" loading="lazy" />
-            <h3>🏃 Nông Trại Vượt Rào</h3>
-            <p>Game chạy vô tận 2.5D với mô hình 3D thật của thú cưng. Nhảy qua chướng ngại vật và ăn xu vàng.</p>
-          </article>
-          <article class="card minigame-feature-card">
-            <img src="assets/minigames/memory.jpg" alt="Lật Thẻ Nông Trại" loading="lazy" />
-            <h3>🃏 Lật Thẻ Nông Trại</h3>
-            <p>Thử thách trí nhớ 4×3 tìm đủ 6 cặp thẻ trong 60 giây để rinh về phần thưởng xu hấp dẫn.</p>
-          </article>
-          <article class="card minigame-feature-card">
-            <img src="assets/minigames/catcher.jpg" alt="Hứng Cỏ Vàng" loading="lazy" />
-            <h3>🌾 Hứng Cỏ Vàng</h3>
-            <p>Di chuyển trái phải trong 45 giây để hứng thật nhiều bó cỏ vàng và né chướng ngại vật.</p>
-          </article>
-          <article class="card minigame-feature-card">
-            <img src="assets/minigames/flappy.jpg" alt="Thú Cưng Tập Bay" loading="lazy" />
-            <h3>✈️ Thú Cưng Tập Bay</h3>
-            <p>Game bay 2.5D vượt chướng ngại vật bằng phím Space hoặc chạm màn hình để thu thập xu vàng.</p>
-          </article>
+        <div class="minigame-showcase">
+          <div class="minigame-list" id="minigame-list" role="tablist" aria-label="Danh sách 4 mini-game">
+            <button type="button" class="minigame-item is-active" data-game="runner" role="tab" aria-selected="true">
+              <span class="minigame-index">01</span>
+              <div class="minigame-item-copy">
+                <strong>Nông Trại Vượt Rào</strong>
+                <span>Bứt tốc trên con đường đất giữa cánh đồng</span>
+              </div>
+            </button>
+
+            <button type="button" class="minigame-item" data-game="flappy" role="tab" aria-selected="false">
+              <span class="minigame-index">02</span>
+              <div class="minigame-item-copy">
+                <strong>Thú Cưng Tập Bay</strong>
+                <span>Chuyến phiêu lưu trên bầu trời nông trại</span>
+              </div>
+            </button>
+
+            <button type="button" class="minigame-item" data-game="catcher" role="tab" aria-selected="false">
+              <span class="minigame-index">03</span>
+              <div class="minigame-item-copy">
+                <strong>Hứng Cỏ Vàng</strong>
+                <span>Mùa thu hoạch rộn ràng dưới nắng chiều</span>
+              </div>
+            </button>
+
+            <button type="button" class="minigame-item" data-game="memory" role="tab" aria-selected="false">
+              <span class="minigame-index">04</span>
+              <div class="minigame-item-copy">
+                <strong>Lật Thẻ Nông Trại</strong>
+                <span>Thử tài tinh mắt cùng những người bạn nhỏ</span>
+              </div>
+            </button>
+          </div>
+
+          <div class="minigame-preview" id="minigame-preview">
+            <div class="minigame-preview-bg" id="minigame-bg" aria-hidden="true"></div>
+            <div class="minigame-preview-inner">
+              <div class="minigame-art-wrap">
+                <img id="minigame-art" src="assets/minigames/runner.jpg" alt="Nông Trại Vượt Rào" />
+              </div>
+              <div class="minigame-preview-copy">
+                <span id="minigame-mode-tag" class="minigame-mode-tag">Vượt chướng ngại vật</span>
+                <h3 id="minigame-title">Nông Trại Vượt Rào</h3>
+                <p id="minigame-desc">
+                  Cùng chú thú cưng băng qua những con đường nông trại rực nắng, khéo léo vượt qua
+                  từng kiện rơm vàng và lập nên kỷ lục mới trên bảng xếp hạng.
+                </p>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- HƯỚNG DẪN NHANH -->
-    <section id="guide" class="section section-alt">
+    <!-- PHẦN 5: NHỊP SỐNG NGÀY – HOÀNG HÔN – ĐÊM (3 KHOẢNH KHẮC CÙNG MỘT NÔNG TRẠI) -->
+    <section id="rhythm" class="section section-tinted">
       <div class="container">
-        <div class="section-head">
-          <h2>Bắt đầu chỉ với 3 bước</h2>
-          <p>Dành cho người mới làm quen với Nông Trại Thú Ảo 3D.</p>
+        <div class="section-header">
+          <p class="section-kicker">Nhịp sống thời gian thực</p>
+          <h2>Một nông trại, ba sắc màu trong ngày</h2>
+          <p class="section-sub">
+            Bầu trời và ánh sáng trong game chuyển mình tự nhiên theo từng khung giờ — từ đồng cỏ
+            ngập nắng sớm, chiều vàng ấm áp cho đến đêm đom đóm yên bình.
+          </p>
         </div>
 
-        <div class="grid-3">
-          <article class="card">
-            <span class="step-num">1</span>
-            <h3>Đăng ký / Đăng nhập</h3>
-            <p>Tạo tài khoản bằng email và mật khẩu để hệ thống lưu riêng tiến trình nuôi thú của bạn.</p>
-          </article>
-          <article class="card">
-            <span class="step-num">2</span>
-            <h3>Chọn &amp; đặt tên thú</h3>
-            <p>Xem trước mô hình 3D của Bò Sữa, Cún Corgi hoặc Mèo Mướp rồi xác nhận nhận nuôi.</p>
-          </article>
-          <article class="card">
-            <span class="step-num">3</span>
-            <h3>Chăm sóc mỗi ngày</h3>
-            <p>Giữ Độ no, Sức khỏe, Tinh thần luôn ổn định bằng nút FEED, cửa hàng SHOP và mini-game.</p>
-          </article>
+        <div class="rhythm-triptych" id="rhythm-triptych" role="tablist" aria-label="Ba khoảnh khắc trong ngày">
+          <button type="button" class="rhythm-panel is-active" data-period="day" role="tab" aria-selected="true">
+            <img src="assets/background/day.jpg" alt="Nông trại vào ban ngày" loading="lazy" />
+            <div class="rhythm-overlay" aria-hidden="true"></div>
+            <div class="rhythm-content">
+              <span class="rhythm-pill">Ban ngày</span>
+              <h3>Nắng sớm trong lành</h3>
+            </div>
+          </button>
+
+          <button type="button" class="rhythm-panel" data-period="sunset" role="tab" aria-selected="false">
+            <img src="assets/background/sunset.jpg" alt="Nông trại lúc hoàng hôn" loading="lazy" />
+            <div class="rhythm-overlay" aria-hidden="true"></div>
+            <div class="rhythm-content">
+              <span class="rhythm-pill">Hoàng hôn</span>
+              <h3>Chiều vàng dịu ấm</h3>
+            </div>
+          </button>
+
+          <button type="button" class="rhythm-panel" data-period="night" role="tab" aria-selected="false">
+            <img src="assets/background/night.jpg" alt="Nông trại về đêm" loading="lazy" />
+            <div class="rhythm-overlay" aria-hidden="true"></div>
+            <div class="rhythm-content">
+              <span class="rhythm-pill">Ban đêm</span>
+              <h3>Đêm sao &amp; đom đóm</h3>
+            </div>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PHẦN 6: SỰ KIỆN & NHỊP SỐNG MỖI NGÀY (THUẦN GIỚI THIỆU) -->
+    <section id="events" class="section">
+      <div class="container">
+        <div class="checkin-split">
+          <div class="checkin-visual">
+            <img
+              src="assets/items/event-banner-7d.jpg"
+              alt="Sự kiện 7 ngày tại Nông Trại Thú Ảo 3D"
+              class="checkin-banner-img"
+              loading="lazy"
+            />
+          </div>
+
+          <div class="checkin-copy">
+            <p class="section-kicker">Mỗi ngày một niềm vui</p>
+            <h2>Ghé thăm nông trại và đón nhận bất ngờ mới</h2>
+            <p class="section-sub">
+              Những chuỗi sự kiện theo ngày và theo tháng luôn sẵn sàng chờ đón mỗi khi bạn trở lại,
+              mang theo nhiều món quà thú vị cùng các bộ trang phục 3D đặc sắc để làm mới hành trình chăm sóc thú cưng.
+            </p>
+            <div class="events-cta">
+              <button type="button" class="btn btn-primary btn-lg" id="btn-events-cta" data-open-auth="register">
+                Tham gia ngay hôm nay
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </section>
   </main>
 
-  <!-- FOOTER -->
+  <!-- FOOTER THÔNG TIN DỰ ÁN & MẠNG XÃ HỘI -->
   <footer class="site-footer">
-    <div class="container footer-inner">
-      <div>
-        <strong>Nông Trại Thú Ảo 3D</strong> • Đồ án Lập trình Web — Nhóm 11 (UTH)
+    <div class="container">
+      <div class="footer-top">
+        <a href="#top" class="footer-brand-logo">
+          <img src="assets/pets/cow-avatar.png" alt="" />
+          <span>Nông Trại Thú Ảo 3D</span>
+        </a>
+
+        <a
+          href="https://github.com/dovanlong-1809njft/ProjectWeb-group11.git"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="footer-top-btn"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55v-2.16c-3.2.69-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.04 0 0 .97-.31 3.17 1.18a10.97 10.97 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.58.23 2.75.11 3.04.74.8 1.19 1.83 1.19 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14v3.18c0 .31.21.66.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" />
+          </svg>
+          <span>XEM MÃ NGUỒN GITHUB</span>
+        </a>
       </div>
-      <div class="footer-links">
-        <a href="index.html">Trang chủ</a>
-        <a href="select-pet.html">Chọn thú cưng</a>
-        <a href="game.html">Vào game</a>
+
+      <div class="footer-columns">
+        <div class="footer-col">
+          <h4>Về dự án</h4>
+          <p class="footer-info-text">
+            Đồ án môn Lập trình Web — Nhóm 11<br />
+            Trường ĐH Giao thông Vận tải TP.HCM (UTH)<br />
+            Thành viên: Đỗ Văn Long &amp; Nguyễn Thành Nhân
+          </p>
+
+          <div class="footer-socials" aria-label="Liên kết mạng xã hội">
+            <a
+              href="https://www.facebook.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="social-link"
+              title="Facebook"
+              aria-label="Facebook"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M13.5 22v-8.2h2.75l.41-3.2H13.5V8.55c0-.93.26-1.56 1.59-1.56h1.7V4.12c-.3-.04-1.31-.12-2.49-.12-2.46 0-4.15 1.5-4.15 4.26v2.34H7.36v3.2h2.79V22h3.35Z" />
+              </svg>
+            </a>
+
+            <a
+              href="https://www.youtube.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="social-link"
+              title="YouTube"
+              aria-label="YouTube"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M23.5 6.2a3.01 3.01 0 0 0-2.12-2.13C19.5 3.55 12 3.55 12 3.55s-7.5 0-9.38.52A3.01 3.01 0 0 0 .5 6.2C0 8.09 0 12 0 12s0 3.91.5 5.8a3.01 3.01 0 0 0 2.12 2.13c1.88.52 9.38.52 9.38.52s7.5 0 9.38-.52a3.01 3.01 0 0 0 2.12-2.13c.5-1.89.5-5.8.5-5.8s0-3.91-.5-5.8ZM9.6 15.6V8.4l6.25 3.6-6.25 3.6Z" />
+              </svg>
+            </a>
+
+            <a
+              href="https://github.com/dovanlong-1809njft/ProjectWeb-group11.git"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="social-link"
+              title="GitHub"
+              aria-label="GitHub"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55v-2.16c-3.2.69-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.04 0 0 .97-.31 3.17 1.18a10.97 10.97 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.58.23 2.75.11 3.04.74.8 1.19 1.83 1.19 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14v3.18c0 .31.21.66.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" />
+              </svg>
+            </a>
+          </div>
+        </div>
+
+        <div class="footer-col">
+          <h4>Khám phá</h4>
+          <ul class="footer-list">
+            <li><a href="#about">Giới thiệu trò chơi</a></li>
+            <li><a href="#companions">Thú cưng 3D</a></li>
+            <li><a href="#minigames">4 Mini-game giải trí</a></li>
+            <li><a href="#rhythm">Nhịp sống Ngày – Đêm</a></li>
+            <li><a href="#events">Sự kiện mỗi ngày</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Công nghệ xây dựng</h4>
+          <p class="footer-info-text">
+            Phát triển trên nền tảng Laravel 13, MySQL 8.0, Three.js WebGL 3D và đóng gói hoàn chỉnh bằng Docker.
+          </p>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <a href="#top" class="back-to-top" aria-label="Lên đầu trang" title="Lên đầu trang">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="18 15 12 9 6 15" />
+          </svg>
+        </a>
       </div>
     </div>
   </footer>
 
-  <!-- MODAL ĐĂNG NHẬP / ĐĂNG KÝ -->
-  <div id="auth-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="tab-login">
+  <!-- MODAL ĐĂNG NHẬP / ĐĂNG KÝ TỐI GIẢN & RÕ RÀNG -->
+  <div id="auth-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
     <div class="auth-modal">
-      <div class="auth-modal-header">
-        <div class="auth-tabs" role="tablist">
-          <button type="button" id="tab-login" class="auth-tab is-active" role="tab" aria-selected="true">
-            Đăng nhập
-          </button>
-          <button type="button" id="tab-register" class="auth-tab" role="tab" aria-selected="false">
-            Đăng ký
-          </button>
+      <div class="auth-modal-top">
+        <div>
+          <h2 id="auth-modal-title" class="auth-title">Chào mừng trở lại</h2>
+          <p id="auth-modal-subtitle" class="auth-subtitle">Đăng nhập để tiếp tục chăm sóc thú cưng của bạn.</p>
         </div>
-        <button type="button" id="btn-close-auth" class="modal-close" aria-label="Đóng">✕</button>
+        <button type="button" id="btn-close-auth" class="modal-close" aria-label="Đóng">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+            <line x1="6" y1="6" x2="18" y2="18" />
+            <line x1="18" y1="6" x2="6" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="auth-tabs" role="tablist">
+        <button type="button" id="tab-login" class="auth-tab is-active" role="tab" aria-selected="true">
+          Đăng nhập
+        </button>
+        <button type="button" id="tab-register" class="auth-tab" role="tab" aria-selected="false">
+          Đăng ký
+        </button>
       </div>
 
       <!-- Form Đăng nhập -->
       <form id="login-form" class="auth-form" novalidate>
         <div class="form-field">
           <label for="login-email">Email</label>
-          <input type="email" id="login-email" placeholder="nhapemail@example.com" autocomplete="email" required />
+          <input type="email" id="login-email" placeholder="tenban@example.com" autocomplete="email" required />
           <div id="login-email-error" class="field-error" role="alert"></div>
         </div>
 
@@ -288,31 +491,33 @@
           <label for="login-password">Mật khẩu</label>
           <div class="password-input-wrap">
             <input type="password" id="login-password" placeholder="Nhập mật khẩu" autocomplete="current-password" required />
-            <button type="button" class="toggle-password-btn" data-toggle-password="login-password" aria-label="Hiện hoặc ẩn mật khẩu">👁</button>
+            <button type="button" class="toggle-password-btn" data-toggle-password="login-password" aria-label="Hiện mật khẩu">
+              Hiện
+            </button>
           </div>
           <div id="login-password-error" class="field-error" role="alert"></div>
         </div>
 
         <div id="login-status" class="form-status" role="alert"></div>
 
-        <button type="submit" id="btn-login-submit" class="btn btn-primary btn-full">Đăng nhập</button>
+        <button type="submit" id="btn-login-submit" class="btn btn-primary btn-full btn-lg">Đăng nhập</button>
         <p class="form-switch">
           Chưa có tài khoản?
-          <button type="button" class="link-btn" data-switch-auth="register">Đăng ký ngay</button>
+          <button type="button" class="link-btn" data-switch-auth="register">Tạo tài khoản mới</button>
         </p>
       </form>
 
       <!-- Form Đăng ký -->
       <form id="register-form" class="auth-form hidden" novalidate>
         <div class="form-field">
-          <label for="reg-name">Tên tài khoản</label>
+          <label for="reg-name">Tên hiển thị</label>
           <input type="text" id="reg-name" maxlength="20" placeholder="Từ 2 đến 20 ký tự" autocomplete="username" required />
           <div id="reg-name-error" class="field-error" role="alert"></div>
         </div>
 
         <div class="form-field">
           <label for="reg-email">Email</label>
-          <input type="email" id="reg-email" placeholder="nhapemail@example.com" autocomplete="email" required />
+          <input type="email" id="reg-email" placeholder="tenban@example.com" autocomplete="email" required />
           <div id="reg-email-error" class="field-error" role="alert"></div>
         </div>
 
@@ -320,7 +525,9 @@
           <label for="reg-password">Mật khẩu</label>
           <div class="password-input-wrap">
             <input type="password" id="reg-password" placeholder="Ít nhất 6 ký tự" autocomplete="new-password" required />
-            <button type="button" class="toggle-password-btn" data-toggle-password="reg-password" aria-label="Hiện hoặc ẩn mật khẩu">👁</button>
+            <button type="button" class="toggle-password-btn" data-toggle-password="reg-password" aria-label="Hiện mật khẩu">
+              Hiện
+            </button>
           </div>
           <div id="reg-password-error" class="field-error" role="alert"></div>
         </div>
@@ -329,14 +536,16 @@
           <label for="reg-confirm">Xác nhận mật khẩu</label>
           <div class="password-input-wrap">
             <input type="password" id="reg-confirm" placeholder="Nhập lại mật khẩu" autocomplete="new-password" required />
-            <button type="button" class="toggle-password-btn" data-toggle-password="reg-confirm" aria-label="Hiện hoặc ẩn mật khẩu">👁</button>
+            <button type="button" class="toggle-password-btn" data-toggle-password="reg-confirm" aria-label="Hiện mật khẩu">
+              Hiện
+            </button>
           </div>
           <div id="reg-confirm-error" class="field-error" role="alert"></div>
         </div>
 
         <div id="register-status" class="form-status" role="alert"></div>
 
-        <button type="submit" id="btn-register-submit" class="btn btn-primary btn-full">Tạo tài khoản &amp; Nhận nuôi</button>
+        <button type="submit" id="btn-register-submit" class="btn btn-primary btn-full btn-lg">Tạo tài khoản &amp; Nhận nuôi</button>
         <p class="form-switch">
           Đã có tài khoản?
           <button type="button" class="link-btn" data-switch-auth="login">Đăng nhập</button>
@@ -345,6 +554,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/landing.js?v=2"></script>
+  <script type="module" src="js/landing.js?v=8"></script>
 </body>
 </html>

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -36,11 +37,11 @@ class AuthController extends Controller
             ], 400);
         }
 
-        if (strlen($password) < 6) {
+        if (strlen($password) < 6 || strlen($password) > 72) {
             return response()->json([
                 'ok' => false,
                 'field' => 'password',
-                'message' => 'Mật khẩu phải có ít nhất 6 ký tự.',
+                'message' => 'Mật khẩu phải từ 6 đến 72 ký tự.',
             ], 400);
         }
 
@@ -52,13 +53,24 @@ class AuthController extends Controller
             ], 409);
         }
 
-        $user = User::create([
-            'display_name' => $displayName,
-            'email' => $email,
-            'password_hash' => Hash::make($password),
-            'role' => 'user',
-            'ui_theme' => 'light',
-        ]);
+        try {
+            $user = User::create([
+                'display_name' => $displayName,
+                'email' => $email,
+                'password_hash' => Hash::make($password),
+                'role' => 'user',
+                'ui_theme' => 'light',
+            ]);
+        } catch (QueryException $e) {
+            if ((string) $e->getCode() === '23000') {
+                return response()->json([
+                    'ok' => false,
+                    'field' => 'email',
+                    'message' => 'Email này đã được đăng ký.',
+                ], 409);
+            }
+            throw $e;
+        }
 
         Auth::login($user);
         $request->session()->regenerate();
@@ -83,28 +95,20 @@ class AuthController extends Controller
             ], 400);
         }
 
-        if (strlen($password) < 6) {
+        if (strlen($password) < 6 || strlen($password) > 72) {
             return response()->json([
                 'ok' => false,
                 'field' => 'password',
-                'message' => 'Mật khẩu phải có ít nhất 6 ký tự.',
+                'message' => 'Mật khẩu phải từ 6 đến 72 ký tự.',
             ], 400);
         }
 
         $user = User::where('email', $email)->first();
-        if (!$user) {
-            return response()->json([
-                'ok' => false,
-                'field' => 'email',
-                'message' => 'Không tìm thấy tài khoản với email này.',
-            ], 401);
-        }
-
-        if (!Hash::check($password, (string) $user->password_hash)) {
+        if (!$user || !Hash::check($password, (string) $user->password_hash)) {
             return response()->json([
                 'ok' => false,
                 'field' => 'password',
-                'message' => 'Mật khẩu không chính xác.',
+                'message' => 'Email hoặc mật khẩu không chính xác.',
             ], 401);
         }
 

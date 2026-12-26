@@ -135,7 +135,9 @@ CREATE TABLE IF NOT EXISTS user_checkins (
   month_count TINYINT UNSIGNED NOT NULL DEFAULT 0,
   month_last_date DATE NULL,
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  CONSTRAINT fk_checkins_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  CONSTRAINT fk_checkins_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT chk_checkin_event CHECK (event_streak <= 7),
+  CONSTRAINT chk_checkin_month CHECK (month_count <= 30)
 ) ENGINE=InnoDB;
 
 -- Tài khoản Admin mặc định (Email: admin@farm.vn / Mật khẩu: admin123)

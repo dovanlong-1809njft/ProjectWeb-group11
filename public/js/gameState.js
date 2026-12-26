@@ -1,6 +1,6 @@
 import { PET_CATALOG, STORAGE_KEYS } from "./petCatalog.js?v=5";
-import { loadAuthSession, logoutAccount } from "./authStorage.js?v=4";
-import { loadPlayerProfile, loadPlayerProgress, savePlayerProgress } from "./playerStorage.js?v=5";
+import { apiFetch, clearAuthSession, loadAuthSession, logoutAccount } from "./authStorage.js?v=5";
+import { loadPlayerProfile, loadPlayerProgress, savePlayerProfile, savePlayerProgress } from "./playerStorage.js?v=6";
 import { DECOR_OBJECTS, LANDSCAPES, PET_SKINS } from "./decorCatalog.js?v=9";
 
 const clamp = (val, min, max) => Math.max(min, Math.min(max, val));
@@ -113,11 +113,9 @@ export class GameState {
     for (const field of fields) payload[field] = this.data[field];
     if (extra.recordGame) payload.recordGame = extra.recordGame;
 
-    const req = fetch("/api/progress", {
+    const req = apiFetch("/api/progress", {
       method: "POST",
-      credentials: "same-origin",
       keepalive: true,
-      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     }).catch(() => {
       // Ignore transient network errors; local cache stays intact.
@@ -214,20 +212,29 @@ export class GameState {
 
   // Tải toàn bộ tiến độ nuôi thú mới nhất từ server Laravel /api/progress
   async syncFromServer() {
-    if (!this.profile) return false;
+    if (!this.profile) return { ok: false, unauthorized: false };
     try {
       const url = `/api/progress?petType=${encodeURIComponent(this.data.petType)}`;
-      const response = await fetch(url, { credentials: "same-origin" });
-      if (!response.ok) return false;
+      const response = await apiFetch(url, { method: "GET" });
+      if (response.status === 401) {
+        clearAuthSession();
+        localStorage.removeItem(STORAGE_KEYS.PROFILE);
+        return { ok: false, unauthorized: true };
+      }
+      if (!response.ok) return { ok: false, unauthorized: false };
 
       const body = await response.json();
-      if (!body?.ok || !body.progress) return false;
+      if (!body?.ok || !body.progress) return { ok: false, unauthorized: false };
 
       this.serverSyncEnabled = true;
+      if (body.account?.displayName) {
+        savePlayerProfile(body.account.displayName, this.data.petType, body.account.id ?? null);
+        this.profile = loadPlayerProfile();
+      }
       this.#applyServerProgress(body.progress, body.account || null);
-      return true;
+      return { ok: true, unauthorized: false };
     } catch {
-      return false;
+      return { ok: false, unauthorized: false };
     }
   }
 
@@ -316,10 +323,8 @@ export class GameState {
     }
 
     if (this.serverSyncEnabled) {
-      const response = await fetch("/api/admin/time", {
+      const response = await apiFetch("/api/admin/time", {
         method: "POST",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           petType: this.data.petType,
           timeMode: this.data.timeMode,
@@ -344,10 +349,8 @@ export class GameState {
 
     if (this.serverSyncEnabled) {
       const prevStage = this.getPetStage();
-      const response = await fetch("/api/admin/grant", {
+      const response = await apiFetch("/api/admin/grant", {
         method: "POST",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ petType: this.data.petType, coins, diamonds, xp, resetStats }),
       });
       const body = await response.json().catch(() => null);
@@ -379,10 +382,8 @@ export class GameState {
     if (this.serverSyncEnabled) {
       try {
         await this.waitSaveDone();
-        const response = await fetch("/api/shop/unlock", {
+        const response = await apiFetch("/api/shop/unlock", {
           method: "POST",
-          credentials: "same-origin",
-          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ petType: this.data.petType, itemType, itemCode }),
         });
         const body = await response.json().catch(() => null);
@@ -442,10 +443,8 @@ export class GameState {
     if (this.serverSyncEnabled) {
       try {
         await this.waitSaveDone();
-        const response = await fetch("/api/shop/equip-skin", {
+        const response = await apiFetch("/api/shop/equip-skin", {
           method: "POST",
-          credentials: "same-origin",
-          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ petType: this.data.petType, skinCode: nextSkin }),
         });
         const body = await response.json().catch(() => null);
@@ -467,7 +466,7 @@ export class GameState {
   // Lấy trạng thái Điểm danh 7 ngày & 30 ngày từ máy chủ
   async fetchCheckinStatus() {
     try {
-      const response = await fetch("/api/checkin", { credentials: "same-origin" });
+      const response = await apiFetch("/api/checkin", { method: "GET" });
       const body = await response.json().catch(() => null);
       if (!response.ok || !body?.ok) {
         return { ok: false, message: body?.message || "Không thể tải dữ liệu điểm danh." };
@@ -482,10 +481,8 @@ export class GameState {
   async claimCheckin(tab = "event7") {
     try {
       await this.waitSaveDone();
-      const response = await fetch("/api/checkin/claim", {
+      const response = await apiFetch("/api/checkin/claim", {
         method: "POST",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ tab, petType: this.data.petType }),
       });
       const body = await response.json().catch(() => null);
@@ -503,10 +500,8 @@ export class GameState {
   async adminAdvanceCheckinDay() {
     if (!this.isAdmin()) return { ok: false, message: "Chỉ Admin mới có quyền thao tác." };
     try {
-      const response = await fetch("/api/admin/checkin-next-day", {
+      const response = await apiFetch("/api/admin/checkin-next-day", {
         method: "POST",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
       });
       const body = await response.json().catch(() => null);
       if (!response.ok || !body?.ok) {
@@ -523,10 +518,8 @@ export class GameState {
     if (!this.isAdmin()) return { ok: false, message: "Chỉ Admin mới có quyền thao tác." };
     try {
       await this.waitSaveDone();
-      const response = await fetch("/api/admin/reset-game", {
+      const response = await apiFetch("/api/admin/reset-game", {
         method: "POST",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ petType: this.data.petType }),
       });
       const body = await response.json().catch(() => null);
@@ -774,10 +767,8 @@ export class GameState {
     if (this.serverSyncEnabled) {
       try {
         await this.waitSaveDone();
-        const response = await fetch("/api/shop/buy", {
+        const response = await apiFetch("/api/shop/buy", {
           method: "POST",
-          credentials: "same-origin",
-          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ petType: this.data.petType, itemCode: itemId }),
         });
         const body = await response.json().catch(() => null);
@@ -823,10 +814,8 @@ export class GameState {
     if (this.serverSyncEnabled) {
       try {
         await this.waitSaveDone();
-        const response = await fetch("/api/inventory/use", {
+        const response = await apiFetch("/api/inventory/use", {
           method: "POST",
-          credentials: "same-origin",
-          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ petType: this.data.petType, itemCode: itemId }),
         });
         const body = await response.json().catch(() => null);
@@ -870,6 +859,10 @@ export class GameState {
   }
 
   async logout() {
+    if (this.serverSyncEnabled) {
+      this.saveClockProgress();
+      await this.waitSaveDone();
+    }
     await logoutAccount();
     localStorage.removeItem(STORAGE_KEYS.PROFILE);
     window.location.href = "index.html";

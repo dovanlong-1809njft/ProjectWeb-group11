@@ -30,7 +30,7 @@ class PetInventory extends Model
     {
         $hasRows = self::where('pet_id', $petId)->exists();
         if (!$hasRows) {
-            DB::table('pet_inventory')->insert([
+            DB::table('pet_inventory')->insertOrIgnore([
                 ['pet_id' => $petId, 'item_code' => 'food', 'quantity' => 5],
             ]);
         }

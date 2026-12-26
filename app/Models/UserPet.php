@@ -6,6 +6,7 @@ use App\Support\DecorCatalog;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 
 class UserPet extends Model
 {
@@ -65,6 +66,22 @@ class UserPet extends Model
         return $this->hasMany(PetInventory::class, 'pet_id');
     }
 
+    // Tìm hoặc khởi tạo hồ sơ thú an toàn (tránh lỗi trùng khóa UNIQUE khi nhiều request cùng lúc)
+    public static function findOrInit(int $userId, string $petType, bool $forUpdate = false): self
+    {
+        DB::table('user_pets')->insertOrIgnore([
+            'user_id' => $userId,
+            'pet_type' => $petType,
+        ]);
+
+        $query = self::where('user_id', $userId)->where('pet_type', $petType);
+        if ($forUpdate) {
+            $query->lockForUpdate();
+        }
+
+        return $query->firstOrFail();
+    }
+
     public function toProgressArray(string $uiTheme = 'light', ?User $owner = null): array
     {
         $owner ??= $this->user;
@@ -89,6 +106,19 @@ class UserPet extends Model
             ));
         }
 
+        $equippedSkin = null;
+        if ($this->equipped_skin) {
+            $skinCode = (string) $this->equipped_skin;
+            $skinMeta = DecorCatalog::getSkin($skinCode);
+            if (
+                $skinMeta
+                && $skinMeta['petType'] === (string) $this->pet_type
+                && in_array($skinCode, $unlockedSkins, true)
+            ) {
+                $equippedSkin = $skinCode;
+            }
+        }
+
         return [
             'petType' => (string) $this->pet_type,
             'level' => (int) $this->level,
@@ -105,7 +135,7 @@ class UserPet extends Model
             'timeMode' => ($owner && !$owner->isAdmin()) ? 'auto' : (string) $this->time_mode,
             'skyByTime' => true,
             'landscape' => (string) $this->landscape,
-            'equippedSkin' => $this->equipped_skin ? (string) $this->equipped_skin : null,
+            'equippedSkin' => $equippedSkin,
             'decorObjects' => $decorObjects,
             'unlockedLandscapes' => $unlockedLandscapes,
             'unlockedDecors' => $unlockedDecors,
